@@ -5,13 +5,25 @@ from app.api.routers.rag import get_rag_service
 
 
 class FakeRAGService:
-    def ask(self, question: str, top_k: int = 5):
+    def __init__(self):
+        self.received_access_levels = None
+
+    def ask(
+        self,
+        question: str,
+        top_k: int = 5,
+        allowed_access_levels=None,
+    ):
+        self.received_access_levels = allowed_access_levels
+
         return {
             "question": question,
             "answer": "Employees receive 30 days of annual leave.",
             "sources": [
                 {
-                    "page_content": "Employees receive 30 days of annual leave.",
+                    "page_content": (
+                        "Employees receive 30 days of annual leave."
+                    ),
                     "metadata": {
                         "source": "leave_policy.txt",
                     },
@@ -19,7 +31,6 @@ class FakeRAGService:
                 }
             ],
         }
-
 
 # app.dependency_overrides[get_rag_service] = lambda: FakeRAGService()
 
@@ -70,7 +81,7 @@ def test_rag_endpoint_rejects_invalid_top_k(top_k):
 
 def test_rag_endpoint_maps_value_error_to_400():
     class InvalidQuestionService:
-        def ask(self, question: str, top_k: int = 5):
+        def ask(self, question: str, top_k: int = 5,allowed_access_levels:list[str] = None):
             raise ValueError("Question cannot be empty")
 
     app.dependency_overrides[get_rag_service] = (
@@ -119,3 +130,26 @@ def test_rag_endpoint_rejects_blank_question():
     )
 
     assert response.status_code == 422
+    
+    
+    
+def test_rag_endpoint_passes_access_levels():
+    fake_service = FakeRAGService()
+
+    app.dependency_overrides[get_rag_service] = (
+        lambda: fake_service
+    )
+
+    response = client.post(
+        "/rag/ask",
+        json={
+            "question": "What is the HR leave policy?",
+            "allowed_access_levels": ["public", "hr"],
+        },
+    )
+
+    assert response.status_code == 200
+    assert fake_service.received_access_levels == [
+        "public",
+        "hr",
+    ]
