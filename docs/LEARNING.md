@@ -1560,6 +1560,11 @@ Client receives it
 
 
 - **`response`**: The HTTPX `Response` object returned by `httpx.post()`. Contains the HTTP status code, headers, and response body.
+
+* **Content-Type**: An HTTP header that acts like a mailing label, describing the specific format or "MIME type" of the data inside the request package.
+
+* **application/json**: The standardized internet identifier for JSON (JavaScript Object Notation) data. The `application/` prefix means it is an application-level document requiring programmatic parsing, rather than raw `text/` or a file like an `image/`.
+
 - **`response.raise_for_status()`**: Raises an `httpx.HTTPStatusError` for unsuccessful HTTP status codes (4xx/5xx), preventing error responses from being processed as successful results.
 - **`response.json()`**: Parses the JSON response body into Python objects (usually a `dict` or `list`). Raises an exception if the body is invalid JSON.
 - **`payload: Any`**: Stores the parsed response. `Any` is a type annotation allowing different Python types because the API response has not yet been validated.
