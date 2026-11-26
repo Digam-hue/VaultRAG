@@ -17,6 +17,8 @@ from app.services.embedding_service import EmbeddingService
 from app.services.indexing_service import IndexingService
 from app.services.ingestion_service import IngestionService
 from app.vectorstore.chroma_store import ChromaVectorStore
+from pydantic import field_validator
+
 
 router = APIRouter(prefix="/ingestion", tags=["Ingestion"])
 logger = logging.getLogger(__name__)
@@ -24,7 +26,17 @@ logger = logging.getLogger(__name__)
 
 class IndexRequest(BaseModel):
     filename: str = Field(min_length=1, max_length=255)
-
+    access_level: str = Field(
+        default="public",
+        min_length=1,
+        max_length=64,
+    )
+    @field_validator("access_level")
+    @classmethod
+    def validate_access_level(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("access_level cannot be blank")
+        return value.strip()
 
 class IndexResponse(BaseModel):
     source: str
@@ -82,7 +94,10 @@ def index_document(
     file_path = documents_dir / request.filename
 
     try:
-        result = service.index_file(file_path)
+        result = service.index_file(
+            file_path,
+            access_level=request.access_level,
+        )
         return IndexResponse(**result)
 
     except FileNotFoundError as exc:

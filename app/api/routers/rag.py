@@ -13,7 +13,7 @@ from app.services.generation_service import GenerationService
 from app.services.rag_service import RAGService
 from app.services.retrieval_service import RetrievalService
 from app.vectorstore.chroma_store import ChromaVectorStore
-
+from pydantic import field_validator
 
 router = APIRouter(
     prefix="/rag",
@@ -24,7 +24,29 @@ router = APIRouter(
 class RAGRequest(BaseModel):
     question: str = Field(min_length=1)
     top_k: int = Field(default=5, ge=1, le=20)
+    allowed_access_levels: list[str] | None = None
+    @field_validator("allowed_access_levels")
+    @classmethod
+    def validate_access_levels(
+        cls,
+        value: list[str] | None,
+    ) -> list[str] | None:
+        if value is None:
+            return None
 
+        if not value:
+            raise ValueError(
+                "allowed_access_levels cannot be empty"
+            )
+
+        cleaned = [level.strip() for level in value]
+
+        if any(not level for level in cleaned):
+            raise ValueError(
+                "Access levels cannot be blank"
+            )
+
+        return cleaned  
 
 class RAGResponse(BaseModel):
     question: str
@@ -70,6 +92,7 @@ def ask_question(
         return service.ask(
             question=request.question,
             top_k=request.top_k,
+            allowed_access_levels=request.allowed_access_levels,
         )
     except ValueError as exc:
         print(exc)
