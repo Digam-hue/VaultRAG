@@ -3,12 +3,27 @@ from app.api.routers.embeddings import router as embeddings_router
 from app.api.routers.retrieval import router as retrieval_router
 from app.api.routers.ingestion import router as ingestion_router
 from app.api.routers.rag import router as rag_router
+from app.api.routers import auth
 
-app = FastAPI(title="VaultRAG")
+
+from contextlib import asynccontextmanager
+
+from app.db.database import Base, engine
+from app.db import models  # Important: registers User model
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Create authentication tables if they don't exist.
+    Base.metadata.create_all(bind=engine)
+
+    yield
+
+app = FastAPI(title="VaultRAG",lifespan=lifespan)
 app.include_router(embeddings_router)#//
 app.include_router(retrieval_router)
 app.include_router(ingestion_router)
 app.include_router(rag_router)
+app.include_router(auth.router)
 
 
 @app.get("/health")
