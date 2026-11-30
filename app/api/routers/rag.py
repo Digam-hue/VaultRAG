@@ -15,6 +15,9 @@ from app.services.retrieval_service import RetrievalService
 from app.vectorstore.chroma_store import ChromaVectorStore
 from pydantic import field_validator
 
+from app.api.dependencies.authorization import AllowedAccessLevels
+from pydantic import ConfigDict
+
 router = APIRouter(
     prefix="/rag",
     tags=["RAG"],
@@ -22,31 +25,9 @@ router = APIRouter(
 
 
 class RAGRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
     question: str = Field(min_length=1)
     top_k: int = Field(default=5, ge=1, le=20)
-    allowed_access_levels: list[str] | None = None
-    @field_validator("allowed_access_levels")
-    @classmethod
-    def validate_access_levels(
-        cls,
-        value: list[str] | None,
-    ) -> list[str] | None:
-        if value is None:
-            return None
-
-        if not value:
-            raise ValueError(
-                "allowed_access_levels cannot be empty"
-            )
-
-        cleaned = [level.strip() for level in value]
-
-        if any(not level for level in cleaned):
-            raise ValueError(
-                "Access levels cannot be blank"
-            )
-
-        return cleaned  
 
 class RAGResponse(BaseModel):
     question: str
@@ -83,25 +64,27 @@ def get_rag_service() -> RAGService:
     )
 
 
+
 @router.post("/ask", response_model=RAGResponse)
 def ask_question(
     request: RAGRequest,
+    allowed_access_levels: AllowedAccessLevels,
     service: RAGService = Depends(get_rag_service),
 ):
     try:
         return service.ask(
             question=request.question,
             top_k=request.top_k,
-            allowed_access_levels=request.allowed_access_levels,
+            allowed_access_levels=allowed_access_levels,
         )
+
     except ValueError as exc:
-        print(exc)
         raise HTTPException(
             status_code=400,
             detail=str(exc),
         ) from exc
+
     except Exception as exc:
-        print(exc)
         raise HTTPException(
             status_code=502,
             detail="RAG generation failed. Check server logs.",
