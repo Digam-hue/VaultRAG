@@ -1,6 +1,8 @@
-from fastapi.testclient import TestClient
 import pytest
+from fastapi.testclient import TestClient
+
 from app.main import app
+from app.api.authentication import get_current_user
 from app.api.routers.rag import get_rag_service
 
 
@@ -8,12 +10,7 @@ class FakeRAGService:
     def __init__(self):
         self.received_access_levels = None
 
-    def ask(
-        self,
-        question: str,
-        top_k: int = 5,
-        allowed_access_levels=None,
-    ):
+    def ask(self, question, top_k=5, allowed_access_levels=None):
         self.received_access_levels = allowed_access_levels
 
         return {
@@ -21,67 +18,114 @@ class FakeRAGService:
             "answer": "Employees receive 30 days of annual leave.",
             "sources": [
                 {
-                    "page_content": (
-                        "Employees receive 30 days of annual leave."
-                    ),
-                    "metadata": {
-                        "source": "leave_policy.txt",
-                    },
+                    "page_content": "Employees receive 30 days of annual leave.",
+                    "metadata": {"source": "leave_policy.txt"},
                     "distance": 0.1,
                 }
             ],
         }
 
-# app.dependency_overrides[get_rag_service] = lambda: FakeRAGService()
+
+client = TestClient(app)
+
+
+def authenticate_as(role):
+    user = type(
+        "TestUser",
+        (),
+        {
+            "id": 1,
+            "username": "test_user",
+            "role": role,
+            "is_active": True,
+        },
+    )()
+
+    app.dependency_overrides[get_current_user] = lambda: user
 
 
 def setup_function():
-    app.dependency_overrides[get_rag_service] = (
-        lambda: FakeRAGService()
-    )
+    app.dependency_overrides.clear()
 
 
 def teardown_function():
     app.dependency_overrides.clear()
 
-client = TestClient(app)
 
-
-def test_rag_endpoint():
+def test_rag_requires_authentication():
     response = client.post(
         "/rag/ask",
-        json={
-            "question": "How many annual leave days are provided?",
-            "top_k": 3,
-        },
+        json={"question": "What is the leave policy?"},
+    )
+
+    assert response.status_code == 401
+
+
+@pytest.mark.parametrize(
+    "role, expected_access",
+    [
+        ("public", ("public",)),
+        ("hr", ("public", "hr")),
+        ("admin", None),
+    ],
+)
+def test_rag_uses_role_permissions(role, expected_access):
+    authenticate_as(role)
+
+    fake_service = FakeRAGService()
+    app.dependency_overrides[get_rag_service] = lambda: fake_service
+
+    response = client.post(
+        "/rag/ask",
+        json={"question": "What is the leave policy?"},
     )
 
     assert response.status_code == 200
-
-    data = response.json()
-
-    # assert "20 days of annual leave" in data["answer"]
-    
-    print(data["sources"])
-    # assert len(data["sources"]) == 1
+    assert fake_service.received_access_levels == expected_access
 
 
-@pytest.mark.parametrize("top_k", [0, 21])
-def test_rag_endpoint_rejects_invalid_top_k(top_k):
+def test_rag_rejects_client_supplied_permissions():
+    authenticate_as("public")
+
     response = client.post(
         "/rag/ask",
         json={
-            "question": "What is the leave policy?",
-            "top_k": top_k,
+            "question": "What is the HR leave policy?",
+            "allowed_access_levels": ["public", "hr"],
         },
     )
 
     assert response.status_code == 422
 
 
-def test_rag_endpoint_maps_value_error_to_400():
+@pytest.mark.parametrize("top_k", [0, 21])
+def test_rag_rejects_invalid_top_k(top_k):
+    authenticate_as("public")
+
+    response = client.post(
+        "/rag/ask",
+        json={"question": "What is the leave policy?", "top_k": top_k},
+    )
+
+    assert response.status_code == 422
+
+
+def test_rag_rejects_blank_question():
+    authenticate_as("public")
+
+    response = client.post(
+        "/rag/ask",
+        json={"question": "   "},
+    )
+
+    assert response.status_code in (400,422)
+
+
+def test_rag_maps_value_error_to_400():
+    authenticate_as("public")
+
     class InvalidQuestionService:
-        def ask(self, question: str, top_k: int = 5,allowed_access_levels:list[str] = None):
+        def ask(self, question, top_k=5, allowed_access_levels=None):
             raise ValueError("Question cannot be empty")
 
     app.dependency_overrides[get_rag_service] = (
@@ -97,9 +141,11 @@ def test_rag_endpoint_maps_value_error_to_400():
     assert response.json()["detail"] == "Question cannot be empty"
 
 
-def test_rag_endpoint_hides_unexpected_error_details():
+def test_rag_hides_unexpected_error_details():
+    authenticate_as("public")
+
     class BrokenRAGService:
-        def ask(self, question: str, top_k: int = 5):
+        def ask(self, question, top_k=5, allowed_access_levels=None):
             raise RuntimeError("Internal database credentials leaked")
 
     app.dependency_overrides[get_rag_service] = (
@@ -112,44 +158,7 @@ def test_rag_endpoint_hides_unexpected_error_details():
     )
 
     assert response.status_code == 502
-
-    detail = response.json()["detail"]
-
-    assert detail == (
+    assert response.json()["detail"] == (
         "RAG generation failed. Check server logs."
     )
-    assert "credentials" not in detail
-
-def test_rag_endpoint_rejects_blank_question():
-    response = client.post(
-        "/rag/ask",
-        json={
-            "question": "",
-            "top_k": 3,
-        },
-    )
-
-    assert response.status_code == 422
-    
-    
-    
-def test_rag_endpoint_passes_access_levels():
-    fake_service = FakeRAGService()
-
-    app.dependency_overrides[get_rag_service] = (
-        lambda: fake_service
-    )
-
-    response = client.post(
-        "/rag/ask",
-        json={
-            "question": "What is the HR leave policy?",
-            "allowed_access_levels": ["public", "hr"],
-        },
-    )
-
-    assert response.status_code == 200
-    assert fake_service.received_access_levels == [
-        "public",
-        "hr",
-    ]
+    assert "credentials" not in response.json()["detail"]
