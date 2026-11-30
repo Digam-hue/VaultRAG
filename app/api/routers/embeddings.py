@@ -14,6 +14,8 @@ from app.embeddings.voyage_provider import VoyageEmbeddingProvider
 
 from app.services.embedding_service import EmbeddingService
 
+from app.api.authentication import CurrentUser
+
 load_dotenv()
 
 router = APIRouter(prefix="/embeddings", tags=["Embeddings"])
@@ -49,10 +51,10 @@ def get_embedding_service() -> EmbeddingService:
 )
 def create_query_embedding(
     request: QueryEmbeddingRequest,
+    current_user: CurrentUser,
     service: EmbeddingService = Depends(get_embedding_service),
 ) -> QueryEmbeddingResponse:
     try:
-        
         vector = service.embed_query(request.text)
 
         return QueryEmbeddingResponse(
