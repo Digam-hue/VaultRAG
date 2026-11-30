@@ -16,44 +16,24 @@ from app.services.embedding_service import EmbeddingService
 from app.services.retrieval_service import RetrievalService
 from app.vectorstore.chroma_store import ChromaVectorStore
 
+from pydantic import ConfigDict
+from app.api.dependencies.authorization import AllowedAccessLevels
+
 router = APIRouter(prefix="/retrieval", tags=["Retrieval"])
 logger = logging.getLogger(__name__)
 
-
 class SearchRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     question: str = Field(min_length=1, max_length=10_000)
     top_k: int = Field(default=5, ge=1, le=20)
-    allowed_access_levels: list[str] | None = None
+
     @field_validator("question")
     @classmethod
     def validate_question(cls, value: str) -> str:
         if not value.strip():
             raise ValueError("Question cannot be blank")
         return value
-    @field_validator("allowed_access_levels")
-    @classmethod
-    def validate_access_levels(
-        cls,
-        value: list[str] | None,
-    ) -> list[str] | None:
-        
-        if value is None:
-            return None
-
-        if not value:
-            raise ValueError(
-                "allowed_access_levels cannot be empty"
-            )
-
-        cleaned = [level.strip() for level in value]
-
-        if any(not level for level in cleaned):
-            raise ValueError(
-                "Access levels cannot be blank"
-            )
-
-        return cleaned
-
 
 class RetrievedChunk(BaseModel):
     page_content: str
@@ -89,14 +69,14 @@ def get_retrieval_service() -> RetrievalService:
 @router.post("/search", response_model=SearchResponse)
 def search_documents(
     request: SearchRequest,
+    allowed_access_levels: AllowedAccessLevels,
     service: RetrievalService = Depends(get_retrieval_service),
 ) -> SearchResponse:
     try:
         results = service.search(
             question=request.question,
             top_k=request.top_k,
-            allowed_access_levels=request.allowed_access_levels,
-
+            allowed_access_levels=allowed_access_levels,
         )
 
         return SearchResponse(
