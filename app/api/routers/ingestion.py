@@ -19,6 +19,10 @@ from app.services.ingestion_service import IngestionService
 from app.vectorstore.chroma_store import ChromaVectorStore
 from pydantic import field_validator
 
+from typing import Literal
+
+from app.api.authentication import CurrentUser
+from app.security.permissions import can_index_document
 
 router = APIRouter(prefix="/ingestion", tags=["Ingestion"])
 logger = logging.getLogger(__name__)
@@ -26,16 +30,11 @@ logger = logging.getLogger(__name__)
 
 class IndexRequest(BaseModel):
     filename: str = Field(min_length=1, max_length=255)
-    access_level: str = Field(
-        default="public",
-        min_length=1,
-        max_length=64,
-    )
+    access_level: Literal["public", "hr"] = "public"
+
     @field_validator("access_level")
     @classmethod
     def validate_access_level(cls, value: str) -> str:
-        if not value.strip():
-            raise ValueError("access_level cannot be blank")
         return value.strip()
 
 class IndexResponse(BaseModel):
@@ -76,8 +75,20 @@ def get_indexing_service() -> IndexingService:
 @router.post("/index", response_model=IndexResponse)
 def index_document(
     request: IndexRequest,
+    current_user: CurrentUser,
     service: IndexingService = Depends(get_indexing_service),
 ) -> IndexResponse:
+
+    # Check whether this role can index the requested access level.
+    if not can_index_document(
+        current_user.role,
+        request.access_level,
+    ):
+        raise HTTPException(
+            status_code=403,
+            detail="You do not have permission to index documents at this access level.",
+        )
+
     # Accept a filename, not an arbitrary filesystem path.
     if (
         Path(request.filename).name != request.filename
@@ -91,6 +102,7 @@ def index_document(
     documents_dir = Path(
         os.getenv("DOCUMENTS_DIR", "data/documents")
     ).resolve()
+
     file_path = documents_dir / request.filename
 
     try:
