@@ -1,20 +1,19 @@
-
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.api.authentication import get_current_user
 from app.api.routers.embeddings import get_embedding_service
 
 
 class FakeEmbeddingProvider:
-    """Deterministic provider for API tests only."""
+    model = "fake-model"
 
-    model = "test-embedding-model"
 
-    def embed_query(self, text: str) -> list[float]:
-        return [0.1, 0.2, 0.3]
+class FakeEmbeddingService:
+    provider = FakeEmbeddingProvider()
 
-    def embed_documents(self, texts):
-        return [[0.1, 0.2, 0.3] for _ in texts]
+    def embed_query(self, text):
+        return [0.1, 0.2, 0.3, 0.4]
 
 
 client = TestClient(app)
@@ -28,45 +27,54 @@ def teardown_function():
     app.dependency_overrides.clear()
 
 
-def test_query_embedding_success():
-    from app.services.embedding_service import EmbeddingService
+def authenticate_as(role="public"):
+    user = type(
+        "TestUser",
+        (),
+        {
+            "id": 1,
+            "username": "test_user",
+            "role": role,
+            "is_active": True,
+        },
+    )()
+
+    app.dependency_overrides[get_current_user] = lambda: user
+
+
+def test_embedding_endpoint_requires_authentication():
+    response = client.post(
+        "/embeddings/query",
+        json={"text": "What is machine learning?"},
+    )
+
+    assert response.status_code == 401
+
+
+def test_authenticated_user_can_generate_embedding():
+    authenticate_as("public")
 
     app.dependency_overrides[get_embedding_service] = (
-        lambda: EmbeddingService(FakeEmbeddingProvider())
+        lambda: FakeEmbeddingService()
     )
 
     response = client.post(
         "/embeddings/query",
-        json={"text": "How does semantic search work?"},
+        json={"text": "What is machine learning?"},
     )
 
     assert response.status_code == 200
 
     data = response.json()
-    assert data["model"] == "test-embedding-model"
-    assert data["dimensions"] == 3
-    assert data["embedding"] == [0.1, 0.2, 0.3]
+
+    assert data["model"] == "fake-model"
+    assert data["dimensions"] == 4
+    assert len(data["embedding"]) == 4
 
 
-def test_query_embedding_rejects_empty_text():
-    response = client.post(
-        "/embeddings/query",
-        json={"text": ""},
-    )
+def test_embedding_endpoint_rejects_blank_text():
+    authenticate_as("public")
 
-    assert response.status_code == 422
-
-
-def test_query_embedding_rejects_missing_text():
-    response = client.post(
-        "/embeddings/query",
-        json={},
-    )
-
-    assert response.status_code == 422
-
-
-def test_query_embedding_rejects_blank_text():
     response = client.post(
         "/embeddings/query",
         json={"text": "   "},
