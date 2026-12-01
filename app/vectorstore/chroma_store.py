@@ -144,3 +144,92 @@ class ChromaVectorStore:
             )
 
         return matches
+    
+
+    def list_documents(self) -> list[dict]:
+        """Return one summary per indexed document."""
+
+        result = self.collection.get(
+            include=["metadatas"]
+        )
+
+        documents = {}
+
+        for metadata in result["metadatas"]:
+            document_id = metadata.get("document_id")
+
+            if not document_id:
+                continue
+
+            if document_id not in documents:
+                documents[document_id] = {
+                    "document_id": document_id,
+                    "source": metadata.get("source"),
+                    "access_level": metadata.get("access_level"),
+                    "chunks_count": 0,
+                    "content_hash": metadata.get("content_hash"),
+                }
+
+            documents[document_id]["chunks_count"] += 1
+
+        return list(documents.values())
+
+    def update_document_access_level(
+        self,
+        document_id: str,
+        access_level: str,
+    ) -> int:
+        """Update access metadata for every chunk of a document."""
+
+        if not document_id:
+            raise ValueError("document_id cannot be empty")
+
+        if access_level not in {"public", "hr"}:
+            raise ValueError("Invalid access level")
+
+        result = self.collection.get(
+            where={"document_id": document_id},
+            include=["metadatas"],
+        )
+
+        ids = result["ids"]
+        metadatas = result["metadatas"]
+
+        if not ids:
+            return 0
+
+        updated_metadatas = []
+
+        for metadata in metadatas:
+            updated_metadata = {
+                **metadata,
+                "access_level": access_level,
+            }
+            updated_metadatas.append(updated_metadata)
+
+        self.collection.update(
+            ids=ids,
+            metadatas=updated_metadatas,
+        )
+
+        return len(ids)
+
+    def delete_document(self, document_id: str) -> int:
+        """Delete all chunks belonging to one document."""
+
+        if not document_id:
+            raise ValueError("document_id cannot be empty")
+
+        result = self.collection.get(
+            where={"document_id": document_id},
+            include=[],
+        )
+
+        ids = result["ids"]
+
+        if not ids:
+            return 0
+
+        self.collection.delete(ids=ids)
+
+        return len(ids)
