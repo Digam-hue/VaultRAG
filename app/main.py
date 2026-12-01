@@ -4,7 +4,7 @@ from app.api.routers.retrieval import router as retrieval_router
 from app.api.routers.ingestion import router as ingestion_router
 from app.api.routers.rag import router as rag_router
 from app.api.routers import auth
-
+from app.api.routers.documents import router as documents_router
 
 from contextlib import asynccontextmanager
 
@@ -24,7 +24,7 @@ app.include_router(retrieval_router)
 app.include_router(ingestion_router)
 app.include_router(rag_router)
 app.include_router(auth.router)
-
+app.include_router(documents_router)
 
 @app.get("/health")
 def health_check():

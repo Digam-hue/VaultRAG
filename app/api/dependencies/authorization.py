@@ -27,6 +27,20 @@ def get_current_user_permissions(
         ) from exc
 
 
+def require_admin(
+    current_user: CurrentUser,
+):
+    """Allow access only to authenticated admin users."""
+
+    if current_user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Administrator privileges required",
+        )
+
+    return current_user
+
+
 AllowedAccessLevels = Annotated[
     Sequence[str] | None,
     Depends(get_current_user_permissions),
