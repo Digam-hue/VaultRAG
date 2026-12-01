@@ -64,3 +64,120 @@ def test_similarity_search_filters_by_access_level(tmp_path: Path):
 
     assert access_levels == {"public", "hr"}
     assert "manager" not in access_levels
+    
+    
+
+def test_list_documents_groups_chunks(tmp_path):
+    store = ChromaVectorStore(
+        persist_directory=tmp_path,
+        collection_name="list_documents_test",
+    )
+
+    documents = [
+        Document(
+            page_content="Public chunk 1",
+            metadata={
+                "document_id": "doc1",
+                "chunk_id": 0,
+                "source": "policy.txt",
+                "access_level": "public",
+            },
+        ),
+        Document(
+            page_content="Public chunk 2",
+            metadata={
+                "document_id": "doc1",
+                "chunk_id": 1,
+                "source": "policy.txt",
+                "access_level": "public",
+            },
+        ),
+        Document(
+            page_content="HR content",
+            metadata={
+                "document_id": "doc2",
+                "chunk_id": 0,
+                "source": "hr.txt",
+                "access_level": "hr",
+            },
+        ),
+    ]
+
+    store.add_documents(
+        documents,
+        [[1.0, 0.0], [0.9, 0.1], [0.0, 1.0]],
+    )
+
+    result = store.list_documents()
+
+    assert len(result) == 2
+
+    doc1 = next(
+        item for item in result
+        if item["document_id"] == "doc1"
+    )
+
+    assert doc1["chunks_count"] == 2
+    assert doc1["access_level"] == "public"
+
+
+def test_update_document_access_level(tmp_path):
+    store = ChromaVectorStore(
+        persist_directory=tmp_path,
+        collection_name="update_access_test",
+    )
+
+    documents = [
+        Document(
+            page_content="Chunk 1",
+            metadata={
+                "document_id": "doc1",
+                "chunk_id": 0,
+                "source": "policy.txt",
+                "access_level": "hr",
+            },
+        ),
+        Document(
+            page_content="Chunk 2",
+            metadata={
+                "document_id": "doc1",
+                "chunk_id": 1,
+                "source": "policy.txt",
+                "access_level": "hr",
+            },
+        ),
+    ]
+
+    store.add_documents(
+        documents,
+        [[1.0, 0.0], [0.9, 0.1]],
+    )
+
+    updated_count = store.update_document_access_level(
+        "doc1",
+        "public",
+    )
+
+    assert updated_count == 2
+
+    result = store.collection.get(
+        where={"document_id": "doc1"},
+        include=["metadatas"],
+    )
+
+    assert all(
+        metadata["access_level"] == "public"
+        for metadata in result["metadatas"]
+    )
+
+
+def test_update_nonexistent_document_returns_zero(tmp_path):
+    store = ChromaVectorStore(
+        persist_directory=tmp_path,
+        collection_name="missing_document_test",
+    )
+
+    assert store.update_document_access_level(
+        "missing",
+        "public",
+    ) == 0
