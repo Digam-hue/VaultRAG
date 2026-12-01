@@ -49,3 +49,22 @@ class IndexingService:
             "document_id": document_id,
             "chunks_indexed": len(documents),
         }
+        
+    def list_documents(self) -> list[dict]:
+        """List indexed documents."""
+        return self.vector_store.list_documents()
+
+    def update_document_access_level(
+        self,
+        document_id: str,
+        access_level: str,
+    ) -> int:
+        """Update access level without regenerating embeddings."""
+        return self.vector_store.update_document_access_level(
+            document_id,
+            access_level,
+        )
+
+    def delete_document(self, document_id: str) -> int:
+        """Delete a document and all its chunks."""
+        return self.vector_store.delete_document(document_id)
