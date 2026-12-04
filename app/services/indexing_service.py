@@ -1,12 +1,14 @@
+
 from pathlib import Path
 
 from app.services.embedding_service import EmbeddingService
 from app.services.ingestion_service import IngestionService
 from app.vectorstore.base import VectorStore
+from app.core.document_paths import validate_document_source
 
 
 class IndexingService:
-    """Ingest documents, generate embeddings, and store searchable chunks."""
+    """Ingest documents, generate embeddings, and manage indexed documents."""
 
     def __init__(
         self,
@@ -19,11 +21,11 @@ class IndexingService:
         self.vector_store = vector_store
 
     def index_file(
-        self, 
+        self,
         file_path: Path,
         access_level: str = "public",
     ) -> dict:
-        
+
         documents = self.ingestion_service.ingest_file(
             file_path,
             access_level=access_level,
@@ -33,12 +35,12 @@ class IndexingService:
             raise ValueError("The document produced no searchable chunks")
 
         document_id = documents[0].metadata["document_id"]
-        
+
         embeddings = self.embedding_service.embed_documents(documents)
 
-        # Replace any previously indexed version of this document.
+        # Replace the old chunks for this same relative source.
         self.vector_store.delete_document(document_id)
-        
+
         self.vector_store.add_documents(
             documents=documents,
             embeddings=embeddings,
@@ -49,22 +51,33 @@ class IndexingService:
             "document_id": document_id,
             "chunks_indexed": len(documents),
         }
-        
+
     def list_documents(self) -> list[dict]:
-        """List indexed documents."""
         return self.vector_store.list_documents()
 
-    def update_document_access_level(
+    def update_document_access_level_by_source(
         self,
-        document_id: str,
+        source: str,
         access_level: str,
     ) -> int:
-        """Update access level without regenerating embeddings."""
+        source = validate_document_source(source)
+
+        document_id = self.vector_store.get_document_id_by_source(source)
+
+        if document_id is None:
+            return 0
+
         return self.vector_store.update_document_access_level(
             document_id,
             access_level,
         )
 
-    def delete_document(self, document_id: str) -> int:
-        """Delete a document and all its chunks."""
+    def delete_document_by_source(self, source: str) -> int:
+        source = validate_document_source(source)
+
+        document_id = self.vector_store.get_document_id_by_source(source)
+
+        if document_id is None:
+            return 0
+
         return self.vector_store.delete_document(document_id)
