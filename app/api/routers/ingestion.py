@@ -23,14 +23,22 @@ from typing import Literal
 
 from app.api.authentication import CurrentUser
 from app.security.permissions import can_index_document
+from app.core.document_paths import resolve_document_path
+
 
 router = APIRouter(prefix="/ingestion", tags=["Ingestion"])
 logger = logging.getLogger(__name__)
 
 
 class IndexRequest(BaseModel):
-    filename: str = Field(min_length=1, max_length=255)
+    source: str = Field(min_length=1, max_length=500)
     access_level: Literal["public", "hr"] = "public"
+
+    @field_validator("source")
+    @classmethod
+    def validate_source(cls, value: str) -> str:
+        from app.core.document_paths import validate_document_source
+        return validate_document_source(value)
 
     @field_validator("access_level")
     @classmethod
@@ -79,37 +87,36 @@ def index_document(
     service: IndexingService = Depends(get_indexing_service),
 ) -> IndexResponse:
 
-    # Check whether this role can index the requested access level.
     if not can_index_document(
         current_user.role,
         request.access_level,
     ):
         raise HTTPException(
             status_code=403,
-            detail="You do not have permission to index documents at this access level.",
-        )
-
-    # Accept a filename, not an arbitrary filesystem path.
-    if (
-        Path(request.filename).name != request.filename
-        or request.filename in {".", ".."}
-    ):
-        raise HTTPException(
-            status_code=400,
-            detail="Provide a filename only, without directory paths.",
+            detail=(
+                "You do not have permission to index "
+                "documents at this access level."
+            ),
         )
 
     documents_dir = Path(
         os.getenv("DOCUMENTS_DIR", "data/documents")
     ).resolve()
 
-    file_path = documents_dir / request.filename
-
     try:
+        file_path = resolve_document_path(
+            documents_dir,
+            request.source,
+        )
+
+        if not file_path.is_file():
+            raise FileNotFoundError
+
         result = service.index_file(
             file_path,
             access_level=request.access_level,
         )
+
         return IndexResponse(**result)
 
     except FileNotFoundError as exc:

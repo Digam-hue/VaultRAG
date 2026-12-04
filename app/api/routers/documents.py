@@ -1,13 +1,15 @@
 
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from fastapi import APIRouter, Depends, HTTPException, Query
+from pydantic import BaseModel, Field, field_validator
 
 from app.api.dependencies.authorization import require_admin
 from app.api.routers.ingestion import get_indexing_service
 from app.services.indexing_service import IndexingService
 from app.db.models import User
+from app.core.document_paths import validate_document_source
+
 
 router = APIRouter(
     prefix="/admin/documents",
@@ -18,20 +20,25 @@ AdminUser = Annotated[User, Depends(require_admin)]
 
 
 class AccessLevelUpdate(BaseModel):
+    source: str = Field(min_length=1, max_length=500)
     access_level: Literal["public", "hr"]
+
+    @field_validator("source")
+    @classmethod
+    def validate_source(cls, value: str) -> str:
+        return validate_document_source(value)
 
 
 class DocumentInfo(BaseModel):
-    document_id: str
-    source: str | None = None
-    access_level: str | None = None
+    source: str
+    access_level: str
     chunks_count: int
     content_hash: str | None = None
 
 
 class DocumentManagementResponse(BaseModel):
     message: str
-    document_id: str
+    source: str
     chunks_affected: int
 
 
@@ -44,17 +51,16 @@ def list_documents(
 
 
 @router.patch(
-    "/{document_id}/access",
+    "/access",
     response_model=DocumentManagementResponse,
 )
 def update_document_access(
-    document_id: str,
     request: AccessLevelUpdate,
     admin: AdminUser,
     service: IndexingService = Depends(get_indexing_service),
 ):
-    updated_count = service.update_document_access_level(
-        document_id,
+    updated_count = service.update_document_access_level_by_source(
+        request.source,
         request.access_level,
     )
 
@@ -66,21 +72,30 @@ def update_document_access(
 
     return DocumentManagementResponse(
         message="Document access level updated successfully",
-        document_id=document_id,
+        source=request.source,
         chunks_affected=updated_count,
     )
 
 
+
 @router.delete(
-    "/{document_id}",
+    "",
     response_model=DocumentManagementResponse,
 )
 def delete_document(
-    document_id: str,
     admin: AdminUser,
+    source: str = Query(min_length=1, max_length=500),
     service: IndexingService = Depends(get_indexing_service),
 ):
-    deleted_count = service.delete_document(document_id)
+    try:
+        source = validate_document_source(source)
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from exc
+
+    deleted_count = service.delete_document_by_source(source)
 
     if deleted_count == 0:
         raise HTTPException(
@@ -90,6 +105,6 @@ def delete_document(
 
     return DocumentManagementResponse(
         message="Document deleted successfully",
-        document_id=document_id,
+        source=source,
         chunks_affected=deleted_count,
     )
