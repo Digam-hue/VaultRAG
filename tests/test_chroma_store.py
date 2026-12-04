@@ -181,3 +181,129 @@ def test_update_nonexistent_document_returns_zero(tmp_path):
         "missing",
         "public",
     ) == 0
+
+
+def test_get_document_id_by_source(tmp_path):
+    store = ChromaVectorStore(
+        persist_directory=tmp_path,
+        collection_name="source_lookup_test",
+    )
+
+    documents = [
+        Document(
+            page_content="HR policy chunk 1",
+            metadata={
+                "document_id": "hr-doc",
+                "chunk_id": 0,
+                "source": "HR/policy.txt",
+                "access_level": "hr",
+            },
+        ),
+        Document(
+            page_content="HR policy chunk 2",
+            metadata={
+                "document_id": "hr-doc",
+                "chunk_id": 1,
+                "source": "HR/policy.txt",
+                "access_level": "hr",
+            },
+        ),
+        Document(
+            page_content="Finance policy",
+            metadata={
+                "document_id": "finance-doc",
+                "chunk_id": 0,
+                "source": "Finance/policy.txt",
+                "access_level": "public",
+            },
+        ),
+    ]
+
+    store.add_documents(
+        documents,
+        [
+            [1.0, 0.0],
+            [0.9, 0.1],
+            [0.0, 1.0],
+        ],
+    )
+
+    assert (
+        store.get_document_id_by_source("HR/policy.txt")
+        == "hr-doc"
+    )
+
+    assert (
+        store.get_document_id_by_source("Finance/policy.txt")
+        == "finance-doc"
+    )
+
+
+def test_get_document_id_by_source_returns_none_for_missing(tmp_path):
+    store = ChromaVectorStore(
+        persist_directory=tmp_path,
+        collection_name="missing_source_test",
+    )
+
+    assert (
+        store.get_document_id_by_source("HR/missing.txt")
+        is None
+    )
+
+
+def test_same_filename_in_different_folders_resolves_correctly(tmp_path):
+    store = ChromaVectorStore(
+        persist_directory=tmp_path,
+        collection_name="duplicate_filename_test",
+    )
+
+    documents = [
+        Document(
+            page_content="HR policy",
+            metadata={
+                "document_id": "hr-doc",
+                "chunk_id": 0,
+                "source": "HR/policy.txt",
+                "access_level": "hr",
+            },
+        ),
+        Document(
+            page_content="Finance policy",
+            metadata={
+                "document_id": "finance-doc",
+                "chunk_id": 0,
+                "source": "Finance/policy.txt",
+                "access_level": "public",
+            },
+        ),
+    ]
+
+    store.add_documents(
+        documents,
+        [
+            [1.0, 0.0],
+            [0.0, 1.0],
+        ],
+    )
+
+    assert (
+        store.get_document_id_by_source("HR/policy.txt")
+        == "hr-doc"
+    )
+
+    assert (
+        store.get_document_id_by_source("Finance/policy.txt")
+        == "finance-doc"
+    )
+
+
+def test_source_lookup_rejects_traversal(tmp_path):
+    store = ChromaVectorStore(
+        persist_directory=tmp_path,
+        collection_name="invalid_source_test",
+    )
+
+    import pytest
+
+    with pytest.raises(ValueError):
+        store.get_document_id_by_source("../../.env")
