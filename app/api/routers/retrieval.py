@@ -53,12 +53,17 @@ class BM25RetrievedChunk(BaseModel):
     score: float
 
 
+
 class HybridSearchResponse(BaseModel):
     question: str
+
     vector_result_count: int
     bm25_result_count: int
+    fused_result_count: int
+
     vector_results: list[RetrievedChunk]
     bm25_results: list[BM25RetrievedChunk]
+    fused_results: list[dict]
 
 
 @lru_cache(maxsize=1)
@@ -127,13 +132,17 @@ def hybrid_search_documents(
         vector_results = results["vector_results"]
         bm25_results = results["bm25_results"]
 
+        
         return HybridSearchResponse(
             question=request.question,
             vector_result_count=len(vector_results),
             bm25_result_count=len(bm25_results),
+            fused_result_count=len(results["fused_results"]),
             vector_results=vector_results,
             bm25_results=bm25_results,
+            fused_results=results["fused_results"],
         )
+
 
     except Exception as exc:
         logger.exception("Hybrid document retrieval failed")
