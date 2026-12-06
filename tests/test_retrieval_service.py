@@ -96,3 +96,72 @@ def test_search_passes_allowed_access_levels_to_vector_store():
         "public",
         "hr",
     ]
+    
+
+def test_keyword_search_uses_authorized_documents():
+    embedding_service = FakeEmbeddingService()
+    vector_store = FakeVectorStore()
+
+    vector_store.get_documents = lambda allowed_access_levels=None: [
+        {
+            "page_content": "Employees receive 20 days of annual leave.",
+            "metadata": {"source": "HR/leave_policy.txt"},
+        }
+    ]
+
+    service = RetrievalService(embedding_service, vector_store)
+
+    results = service.keyword_search(
+        question="annual leave",
+        allowed_access_levels=["public", "hr"],
+    )
+
+    assert len(results) == 1
+    assert results[0]["metadata"]["source"] == "HR/leave_policy.txt"
+
+
+def test_keyword_search_passes_access_levels():
+    embedding_service = FakeEmbeddingService()
+    vector_store = FakeVectorStore()
+
+    received_permissions = {}
+
+    def fake_get_documents(allowed_access_levels=None):
+        received_permissions["levels"] = allowed_access_levels
+        return []
+
+    vector_store.get_documents = fake_get_documents
+
+    service = RetrievalService(embedding_service, vector_store)
+
+    service.keyword_search(
+        question="leave policy",
+        allowed_access_levels=["public"],
+    )
+
+    assert received_permissions["levels"] == ["public"]
+
+
+def test_hybrid_search_returns_both_result_lists():
+    embedding_service = FakeEmbeddingService()
+    vector_store = FakeVectorStore()
+
+    vector_store.get_documents = lambda allowed_access_levels=None: [
+        {
+            "page_content": "Employees receive 20 days of annual leave.",
+            "metadata": {"source": "leave_policy.txt"},
+        }
+    ]
+
+    service = RetrievalService(embedding_service, vector_store)
+
+    results = service.hybrid_search(
+        question="annual leave",
+        top_k=3,
+        allowed_access_levels=["public"],
+    )
+
+    assert "vector_results" in results
+    assert "bm25_results" in results
+    assert len(results["vector_results"]) == 1
+    assert len(results["bm25_results"]) == 1
