@@ -261,3 +261,40 @@ class ChromaVectorStore:
             )
 
         return matches
+    def get_documents(
+    self,
+    allowed_access_levels: Sequence[str] | None = None,
+) -> list[dict]:
+        """Retrieve indexed chunks, applying access control in Chroma."""
+
+        if allowed_access_levels is not None and not allowed_access_levels:
+            return []
+
+        where = None
+
+        if allowed_access_levels is not None:
+            where = {
+                "access_level": {
+                    "$in": list(allowed_access_levels)
+                }
+            }
+
+        result = self.collection.get(
+            where=where,
+            include=["documents", "metadatas"],
+        )
+
+        documents = []
+
+        for page_content, metadata in zip(
+            result["documents"],
+            result["metadatas"],
+        ):
+            documents.append(
+                {
+                    "page_content": page_content,
+                    "metadata": metadata,
+                }
+            )
+
+        return documents
