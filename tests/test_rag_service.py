@@ -1,36 +1,65 @@
+
+import pytest
+
 from app.services.rag_service import RAGService
 from app.services.generation_service import GenerationService
-import pytest
+
+
 class FakeRetrievalService:
     def __init__(self):
         self.questions = []
         self.received_access_levels = None
 
-
-    def search(self, question: str, 
-               top_k: int = 5,
-               allowed_access_levels=None,):
-        
+    def hybrid_search(
+        self,
+        question,
+        top_k=5,
+        allowed_access_levels=None,
+    ):
         self.questions.append((question, top_k))
         self.received_access_levels = allowed_access_levels
-        return [
-            {
-                "page_content": "Employees receive 30 days of annual leave.",
-                "metadata": {
-                    "source": "leave_policy.txt",
+
+        return {
+            "vector_results": [
+                {
+                    "page_content": "Employees receive 30 days of annual leave.",
+                    "metadata": {
+                        "source": "leave_policy.txt",
+                        "document_id": "doc-1",
+                        "chunk_id": 0,
+                    },
+                    "distance": 0.1,
+                }
+            ],
+            "bm25_results": [
+                {
+                    "page_content": "Employees receive 30 days of annual leave.",
+                    "metadata": {
+                        "source": "leave_policy.txt",
+                        "document_id": "doc-1",
+                        "chunk_id": 0,
+                    },
+                    "score": 2.5,
                 },
-                "distance": 0.1,
-            }
-        ]
+                {
+                    "page_content": "Employees can submit leave requests through the portal.",
+                    "metadata": {
+                        "source": "leave_policy.txt",
+                        "document_id": "doc-1",
+                        "chunk_id": 1,
+                    },
+                    "score": 1.5,
+                },
+            ],
+        }
 
 
 class FakeGenerationService:
     def __init__(self):
         self.requests = []
 
-    def generate_answer(self, question: str, documents):
+    def generate_answer(self, question, documents):
         self.requests.append((question, documents))
-
         return "Employees receive 30 days of annual leave."
 
 
@@ -38,12 +67,12 @@ class FakeLLMProvider:
     def __init__(self):
         self.prompts = []
 
-    def generate(self, prompt: str) -> str:
+    def generate(self, prompt):
         self.prompts.append(prompt)
         return "Employees receive 30 days of annual leave."
 
 
-def test_rag_service_coordinates_retrieval_and_generation():
+def test_rag_service_coordinates_hybrid_retrieval_and_generation():
     retrieval_service = FakeRetrievalService()
     generation_service = FakeGenerationService()
 
@@ -65,24 +94,62 @@ def test_rag_service_coordinates_retrieval_and_generation():
         "How many annual leave days are provided?"
     )
 
-    assert len(result["sources"]) == 1
-
     assert retrieval_service.questions == [
         ("How many annual leave days are provided?", 3)
     ]
 
     assert len(generation_service.requests) == 1
-    
 
-def test_rag_service_passes_retrieved_context_to_generation():
+
+def test_rag_combines_vector_and_bm25_results_without_duplicates():
+    retrieval_service = FakeRetrievalService()
+    generation_service = FakeGenerationService()
+
+    service = RAGService(retrieval_service, generation_service)
+
+    result = service.ask("How many annual leave days are provided?")
+
+    sources = result["sources"]
+
+    # One duplicate chunk is merged, not repeated.
+    assert len(sources) == 2
+
+    assert sources[0]["retrieval_methods"] == ["vector", "bm25"]
+    assert sources[0]["distance"] == 0.1
+    assert sources[0]["score"] == 2.5
+
+    assert sources[1]["retrieval_methods"] == ["bm25"]
+
+    assert result["retrieval_counts"] == {
+        "vector": 1,
+        "bm25": 2,
+        "combined": 2,
+    }
+
+
+def test_rag_passes_combined_evidence_to_generation():
+    retrieval_service = FakeRetrievalService()
+    generation_service = FakeGenerationService()
+
+    service = RAGService(retrieval_service, generation_service)
+
+    service.ask("How many annual leave days are provided?")
+
+    question, documents = generation_service.requests[0]
+
+    assert question == "How many annual leave days are provided?"
+    assert len(documents) == 2
+
+    assert documents[0]["retrieval_methods"] == ["vector", "bm25"]
+    assert documents[1]["retrieval_methods"] == ["bm25"]
+
+
+def test_rag_service_passes_retrieved_context_to_llm():
     retrieval_service = FakeRetrievalService()
     llm_provider = FakeLLMProvider()
     generation_service = GenerationService(llm_provider)
 
-    service = RAGService(
-        retrieval_service=retrieval_service,
-        generation_service=generation_service,
-    )
+    service = RAGService(retrieval_service, generation_service)
 
     result = service.ask(
         question="How many annual leave days are provided?",
@@ -98,18 +165,23 @@ def test_rag_service_passes_retrieved_context_to_generation():
     prompt = llm_provider.prompts[0]
 
     assert "30 days of annual leave" in prompt
+    assert "Retrieved by: vector, bm25" in prompt
+    assert "Retrieved by: bm25" in prompt
     assert "How many annual leave days are provided?" in prompt
-
-    assert result["sources"][0]["metadata"]["source"] == (
-        "leave_policy.txt"
-    )
-
 
 
 def test_rag_service_handles_no_retrieved_documents():
     class EmptyRetrievalService:
-        def search(self, question: str, top_k: int = 5,allowed_access_levels=None,):
-            return []
+        def hybrid_search(
+            self,
+            question,
+            top_k=5,
+            allowed_access_levels=None,
+        ):
+            return {
+                "vector_results": [],
+                "bm25_results": [],
+            }
 
     llm_provider = FakeLLMProvider()
     generation_service = GenerationService(llm_provider)
@@ -122,14 +194,14 @@ def test_rag_service_handles_no_retrieved_documents():
     result = service.ask(
         question="What is the company's travel policy?",
         top_k=3,
-        
-    )
-
-    assert result["question"] == (
-        "What is the company's travel policy?"
     )
 
     assert result["sources"] == []
+    assert result["retrieval_counts"] == {
+        "vector": 0,
+        "bm25": 0,
+        "combined": 0,
+    }
 
     assert "don't have enough information" in result["answer"]
 
@@ -137,17 +209,13 @@ def test_rag_service_handles_no_retrieved_documents():
     assert llm_provider.prompts == []
 
 
-
-
-def test_rag_passes_access_levels_to_retrieval():
+def test_rag_passes_access_levels_to_hybrid_retrieval():
     retrieval_service = FakeRetrievalService()
-
-    llm_provider = FakeLLMProvider()
-    generation_service = GenerationService(llm_provider)
+    generation_service = FakeGenerationService()
 
     service = RAGService(
-        retrieval_service=retrieval_service,
-        generation_service=generation_service,
+        retrieval_service,
+        generation_service,
     )
 
     service.ask(
@@ -159,3 +227,13 @@ def test_rag_passes_access_levels_to_retrieval():
         "public",
         "hr",
     ]
+
+
+def test_rag_rejects_blank_question():
+    service = RAGService(
+        FakeRetrievalService(),
+        FakeGenerationService(),
+    )
+
+    with pytest.raises(ValueError, match="Question cannot be empty"):
+        service.ask("   ")
