@@ -2,7 +2,7 @@
 import pytest
 
 from app.services.retrieval_service import RetrievalService
-
+from app.services.rrf_service import RRFService
 
 class FakeEmbeddingService:
     def __init__(self):
@@ -165,3 +165,49 @@ def test_hybrid_search_returns_both_result_lists():
     assert "bm25_results" in results
     assert len(results["vector_results"]) == 1
     assert len(results["bm25_results"]) == 1
+
+
+
+def test_hybrid_search_returns_rrf_fused_results():
+    embedding_service = FakeEmbeddingService()
+    vector_store = FakeVectorStore()
+
+    vector_store.get_documents = lambda allowed_access_levels=None: [
+        {
+            "page_content": "Employees receive 20 days of annual leave.",
+            "metadata": {
+                "source": "leave_policy.txt",
+                "document_id": "doc-1",
+                "chunk_id": 1,
+            },
+        },
+        {
+            "page_content": "Employees can request leave through the portal.",
+            "metadata": {
+                "source": "leave_policy.txt",
+                "document_id": "doc-1",
+                "chunk_id": 2,
+            },
+        },
+    ]
+
+    service = RetrievalService(
+        embedding_service,
+        vector_store,
+        rrf_service=RRFService(k=60),
+    )
+
+    results = service.hybrid_search(
+        question="annual leave",
+        top_k=3,
+        allowed_access_levels=["public"],
+    )
+
+    assert len(results["vector_results"]) == 1
+    assert len(results["bm25_results"]) >= 1
+    assert len(results["fused_results"]) >= 1
+
+    assert all(
+        "rrf_score" in document
+        for document in results["fused_results"]
+    )
