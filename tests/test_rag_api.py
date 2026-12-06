@@ -23,6 +23,11 @@ class FakeRAGService:
                     "distance": 0.1,
                 }
             ],
+    "retrieval_counts": {
+        "vector": 1,
+        "bm25": 1,
+        "combined": 1,
+    },
         }
 
 
@@ -82,7 +87,7 @@ def test_rag_uses_role_permissions(role, expected_access):
 
     assert response.status_code == 200
     assert fake_service.received_access_levels == expected_access
-
+    assert response.json()["retrieval_counts"]["combined"] == 1
 
 def test_rag_rejects_client_supplied_permissions():
     authenticate_as("public")
