@@ -42,6 +42,26 @@ class FakeRetrievalService:
                     "score": 1.25,
                 }
             ],
+            "fused_results": [
+    {
+        "page_content": "Employees receive 20 days of annual leave.",
+        "metadata": {
+            "source": "HR/leave_policy.txt",
+            "document_id": "doc-1",
+            "chunk_id": 0,
+        },
+        "rrf_score": 0.032,
+        "retrieval_methods": ["vector", "bm25"],
+        "retrieval_ranks": {
+            "vector": 1,
+            "bm25": 1,
+        },
+        "retrieval_scores": {
+            "vector_distance": 0.08,
+            "bm25_score": 1.25,
+        },
+    }
+],
         }
 
 
