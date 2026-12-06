@@ -6,6 +6,8 @@ from app.api.routers.rag import router as rag_router
 from app.api.routers import auth
 from app.api.routers.documents import router as documents_router
 
+
+
 from contextlib import asynccontextmanager
 
 from app.db.database import Base, engine
