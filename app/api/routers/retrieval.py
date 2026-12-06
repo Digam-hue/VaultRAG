@@ -47,6 +47,20 @@ class SearchResponse(BaseModel):
     results: list[RetrievedChunk]
 
 
+class BM25RetrievedChunk(BaseModel):
+    page_content: str
+    metadata: dict
+    score: float
+
+
+class HybridSearchResponse(BaseModel):
+    question: str
+    vector_result_count: int
+    bm25_result_count: int
+    vector_results: list[RetrievedChunk]
+    bm25_results: list[BM25RetrievedChunk]
+
+
 @lru_cache(maxsize=1)
 def get_retrieval_service() -> RetrievalService:
     provider = VoyageEmbeddingProvider()
@@ -90,4 +104,40 @@ def search_documents(
         raise HTTPException(
             status_code=502,
             detail="Document retrieval failed. Check server logs.",
+        ) from exc
+        
+        
+
+@router.post(
+    "/hybrid-search",
+    response_model=HybridSearchResponse,
+)
+def hybrid_search_documents(
+    request: SearchRequest,
+    allowed_access_levels: AllowedAccessLevels,
+    service: RetrievalService = Depends(get_retrieval_service),
+) -> HybridSearchResponse:
+    try:
+        results = service.hybrid_search(
+            question=request.question,
+            top_k=request.top_k,
+            allowed_access_levels=allowed_access_levels,
+        )
+
+        vector_results = results["vector_results"]
+        bm25_results = results["bm25_results"]
+
+        return HybridSearchResponse(
+            question=request.question,
+            vector_result_count=len(vector_results),
+            bm25_result_count=len(bm25_results),
+            vector_results=vector_results,
+            bm25_results=bm25_results,
+        )
+
+    except Exception as exc:
+        logger.exception("Hybrid document retrieval failed")
+        raise HTTPException(
+            status_code=502,
+            detail="Hybrid retrieval failed. Check server logs.",
         ) from exc
