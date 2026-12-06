@@ -19,6 +19,30 @@ class FakeRetrievalService:
                 "distance": 0.08,
             }
         ]
+    def hybrid_search(
+    self,
+    question,
+    top_k=5,
+    allowed_access_levels=None,
+):
+        self.received_access_levels = allowed_access_levels
+
+        return {
+            "vector_results": [
+                {
+                    "page_content": "Employees receive 20 days of annual leave.",
+                    "metadata": {"source": "HR/leave_policy.txt"},
+                    "distance": 0.08,
+                }
+            ],
+            "bm25_results": [
+                {
+                    "page_content": "Employees receive 20 days of annual leave.",
+                    "metadata": {"source": "HR/leave_policy.txt"},
+                    "score": 1.25,
+                }
+            ],
+        }
 
 
 client = TestClient(app)
@@ -133,6 +157,75 @@ def test_search_rejects_missing_question():
     response = client.post(
         "/retrieval/search",
         json={"top_k": 3},
+    )
+
+    assert response.status_code == 422
+    
+
+def hybrid_search(self, question, top_k=5, allowed_access_levels=None):
+    self.received_access_levels = allowed_access_levels
+
+    return {
+        "vector_results": [
+            {
+                "page_content": "Employees receive 20 days of annual leave.",
+                "metadata": {"source": "HR/leave_policy.txt"},
+                "distance": 0.08,
+            }
+        ],
+        "bm25_results": [
+            {
+                "page_content": "Employees receive 20 days of annual leave.",
+                "metadata": {"source": "HR/leave_policy.txt"},
+                "score": 1.25,
+            }
+        ],
+    }
+
+def test_hybrid_search_requires_authentication():
+    response = client.post(
+        "/retrieval/hybrid-search",
+        json={"question": "What is the leave policy?"},
+    )
+
+    assert response.status_code == 401
+
+
+def test_hybrid_search_uses_role_permissions():
+    authenticate_as("hr")
+
+    fake_service = FakeRetrievalService()
+
+    app.dependency_overrides[get_retrieval_service] = (
+        lambda: fake_service
+    )
+
+    response = client.post(
+        "/retrieval/hybrid-search",
+        json={
+            "question": "What is the leave policy?",
+            "top_k": 3,
+        },
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert data["vector_result_count"] == 1
+    assert data["bm25_result_count"] == 1
+    assert fake_service.received_access_levels == ("public", "hr")
+
+
+def test_hybrid_search_rejects_client_permissions():
+    authenticate_as("public")
+
+    response = client.post(
+        "/retrieval/hybrid-search",
+        json={
+            "question": "What is the leave policy?",
+            "allowed_access_levels": ["public", "hr"],
+        },
     )
 
     assert response.status_code == 422
