@@ -35,3 +35,8 @@ class VectorStore(Protocol):
         allowed_access_levels: Sequence[str] | None = None,
     ) -> list[dict]:
         ...
+    def get_documents(
+    self,
+    allowed_access_levels: Sequence[str] | None = None,
+    ) -> list[dict]:
+        ...
