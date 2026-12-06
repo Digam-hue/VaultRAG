@@ -29,10 +29,18 @@ class RAGRequest(BaseModel):
     question: str = Field(min_length=1)
     top_k: int = Field(default=5, ge=1, le=20)
 
+class RetrievalCounts(BaseModel):
+    vector: int
+    bm25: int
+    combined: int
+
 class RAGResponse(BaseModel):
     question: str
     answer: str
     sources: list[dict]
+    retrieval_counts: RetrievalCounts
+
+
 
 
 @lru_cache(maxsize=1)
@@ -89,3 +97,4 @@ def ask_question(
             status_code=502,
             detail="RAG generation failed. Check server logs.",
         ) from exc
+
