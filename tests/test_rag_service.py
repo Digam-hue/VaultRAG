@@ -20,37 +20,58 @@ class FakeRetrievalService:
         self.received_access_levels = allowed_access_levels
 
         return {
-            "vector_results": [
-                {
-                    "page_content": "Employees receive 30 days of annual leave.",
-                    "metadata": {
-                        "source": "leave_policy.txt",
-                        "document_id": "doc-1",
-                        "chunk_id": 0,
-                    },
-                    "distance": 0.1,
-                }
-            ],
-            "bm25_results": [
-                {
-                    "page_content": "Employees receive 30 days of annual leave.",
-                    "metadata": {
-                        "source": "leave_policy.txt",
-                        "document_id": "doc-1",
-                        "chunk_id": 0,
-                    },
-                    "score": 2.5,
-                },
-                {
-                    "page_content": "Employees can submit leave requests through the portal.",
-                    "metadata": {
-                        "source": "leave_policy.txt",
-                        "document_id": "doc-1",
-                        "chunk_id": 1,
-                    },
-                    "score": 1.5,
-                },
-            ],
+            # "vector_results": [
+            #     {
+            #         "page_content": "Employees receive 30 days of annual leave.",
+            #         "metadata": {
+            #             "source": "leave_policy.txt",
+            #             "document_id": "doc-1",
+            #             "chunk_id": 0,
+            #         },
+            #         "distance": 0.1,
+            #     }
+            # ],
+            # "bm25_results": [
+            #     {
+            #         "page_content": "Employees receive 30 days of annual leave.",
+            #         "metadata": {
+            #             "source": "leave_policy.txt",
+            #             "document_id": "doc-1",
+            #             "chunk_id": 0,
+            #         },
+            #         "score": 2.5,
+            #     },
+            #     {
+            #         "page_content": "Employees can submit leave requests through the portal.",
+            #         "metadata": {
+            #             "source": "leave_policy.txt",
+            #             "document_id": "doc-1",
+            #             "chunk_id": 1,
+            #         },
+            #         "score": 1.5,
+            #     },
+            # ],
+            "fused_results": [
+    {
+        "page_content": "Employees receive 30 days of annual leave.",
+        "metadata": {
+            "source": "leave_policy.txt",
+            "document_id": "doc-1",
+            "chunk_id": 0,
+        },
+        "rrf_score": 0.032,
+        "retrieval_methods": ["vector", "bm25"],
+        "retrieval_ranks": {
+            "vector": 1,
+            "bm25": 1,
+        },
+        "retrieval_scores": {
+            "vector_distance": 0.1,
+            "bm25_score": 2.5,
+        },
+    }
+],
+            
         }
 
 
@@ -181,6 +202,7 @@ def test_rag_service_handles_no_retrieved_documents():
             return {
                 "vector_results": [],
                 "bm25_results": [],
+                "fused_results": [],    
             }
 
     llm_provider = FakeLLMProvider()
@@ -237,3 +259,21 @@ def test_rag_rejects_blank_question():
 
     with pytest.raises(ValueError, match="Question cannot be empty"):
         service.ask("   ")
+
+
+
+def test_rag_passes_fused_results_to_generation():
+    retrieval_service = FakeRetrievalService()
+    generation_service = FakeGenerationService()
+
+    service = RAGService(retrieval_service, generation_service)
+
+    service.ask("How many annual leave days are provided?")
+
+    question, documents = generation_service.requests[0]
+
+    assert question == "How many annual leave days are provided?"
+    assert len(documents) == 1
+
+    assert documents[0]["rrf_score"] == 0.032
+    assert documents[0]["retrieval_methods"] == ["vector", "bm25"]
