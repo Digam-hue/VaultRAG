@@ -38,3 +38,5 @@ data/documents/*
 .coverage
 
 .venv_old/
+
+data/evaluation/indexed_chunks.json
