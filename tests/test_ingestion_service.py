@@ -104,3 +104,29 @@ def test_reject_unsupported_file_type(tmp_path):
 
     with pytest.raises(ValueError, match="Only .txt files"):
         service.ingest_file(source)
+        
+
+def test_ingest_nested_file_preserves_relative_source(tmp_path):
+    documents_dir = tmp_path / "documents"
+
+    hr_dir = documents_dir / "HR"
+    hr_dir.mkdir(parents=True)
+
+    source = hr_dir / "monthly_report.txt"
+    source.write_text(
+        "HR monthly employee report.",
+        encoding="utf-8",
+    )
+
+    service = IngestionService(
+        documents_dir=documents_dir,
+    )
+
+    documents = service.ingest_file(source)
+
+    assert documents
+
+    assert all(
+        document.metadata["source"] == "HR/monthly_report.txt"
+        for document in documents
+    )
