@@ -88,3 +88,69 @@ def test_index_file_passes_access_level_to_ingestion():
 
     assert ingestion_service.received_access_level == "hr"
     assert vector_store.documents[0].metadata["access_level"] == "hr"
+
+
+def test_ingestion_uses_configured_chunk_size(tmp_path):
+    documents_dir = tmp_path / "documents"
+    documents_dir.mkdir()
+
+    source = documents_dir / "policy.txt"
+    content = (
+        "Employees must follow the company leave policy. "
+        "Managers are responsible for approving requests. "
+    ) * 20
+    source.write_text(content, encoding="utf-8")
+
+    config = IngestionConfig(
+        chunk_size=80,
+        chunk_overlap=10,
+    )
+
+    service = IngestionService(
+        documents_dir=documents_dir,
+        config=config,
+    )
+
+    documents = service.ingest_file(source)
+
+    assert len(documents) > 1
+    assert all(len(doc.page_content) <= 80 for doc in documents)
+
+    assert all(
+        doc.metadata["chunk_count"] == len(documents)
+        for doc in documents
+    )
+
+
+def test_ingestion_preserves_nested_source_with_recursive_chunks(tmp_path):
+    documents_dir = tmp_path / "documents"
+    hr_dir = documents_dir / "HR"
+    hr_dir.mkdir(parents=True)
+
+    source = hr_dir / "leave_policy.txt"
+    source.write_text(
+        (
+            "Employees receive annual leave according to company policy. "
+            "Managers must approve leave requests before employees take leave. "
+        ) * 15,
+        encoding="utf-8",
+    )
+
+    service = IngestionService(
+        documents_dir=documents_dir,
+        config=IngestionConfig(
+            chunk_size=80,
+            chunk_overlap=10,
+        ),
+    )
+
+    documents = service.ingest_file(source)
+
+    assert len(documents) > 1
+    assert all(
+        doc.metadata["source"] == "HR/leave_policy.txt"
+        for doc in documents
+    )
+    assert [
+        doc.metadata["chunk_id"] for doc in documents
+    ] == list(range(len(documents)))
