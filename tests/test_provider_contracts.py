@@ -135,6 +135,8 @@ def test_voyage_returns_query_embedding(monkeypatch):
     class FakeResponse:
         def raise_for_status(self):
             pass
+        
+        
 
         def json(self):
             return {
@@ -202,16 +204,14 @@ def test_voyage_rejects_inconsistent_dimensions(monkeypatch):
     monkeypatch.setenv("VOYAGE_API_KEY", "test-key")
 
     class FakeResponse:
+        def __init__(self, data, status_code=200):
+            self.status_code = status_code
+            self._data = data
         def raise_for_status(self):
             pass
 
         def json(self):
-            return {
-                "data": [
-                    {"index": 0, "embedding": [0.1, 0.2]},
-                    {"index": 1, "embedding": [0.3, 0.4, 0.5]},
-                ]
-            }
+            self._data
 
     monkeypatch.setattr(
         "app.embeddings.voyage_provider.httpx.post",
@@ -222,3 +222,144 @@ def test_voyage_rejects_inconsistent_dimensions(monkeypatch):
 
     with pytest.raises(RuntimeError, match="inconsistent dimensions"):
         provider.embed_documents(["first", "second"])
+
+
+
+def test_voyage_retries_after_rate_limit(monkeypatch):
+    monkeypatch.setenv("VOYAGE_API_KEY", "test-key")
+
+    from types import SimpleNamespace
+
+    responses = [
+        SimpleNamespace(
+            status_code=429,
+            headers={"Retry-After": "0"},
+            raise_for_status=lambda: None,
+        ),
+        SimpleNamespace(
+            status_code=200,
+            headers={},
+            raise_for_status=lambda: None,
+            json=lambda: {
+                "data": [
+                    {"index": 0, "embedding": [0.1, 0.2]}
+                ]
+            },
+        ),
+    ]
+
+    calls = []
+
+    def fake_post(*args, **kwargs):
+        calls.append(1)
+        return responses.pop(0)
+
+    monkeypatch.setattr(
+        "app.embeddings.voyage_provider.httpx.post",
+        fake_post,
+    )
+
+    monkeypatch.setattr(
+        "app.embeddings.voyage_provider.time.sleep",
+        lambda seconds: None,
+    )
+
+    provider = VoyageEmbeddingProvider(max_retries=2)
+
+    result = provider.embed_query("test query")
+
+    assert result == [0.1, 0.2]
+    assert len(calls) == 2
+
+
+def test_voyage_retry_uses_exponential_backoff(monkeypatch):
+    monkeypatch.setenv("VOYAGE_API_KEY", "test-key")
+
+    from types import SimpleNamespace
+
+    responses = [
+        SimpleNamespace(
+            status_code=503,
+            headers={},
+            raise_for_status=lambda: None,
+        ),
+        SimpleNamespace(
+            status_code=503,
+            headers={},
+            raise_for_status=lambda: None,
+        ),
+        SimpleNamespace(
+            status_code=200,
+            headers={},
+            raise_for_status=lambda: None,
+            json=lambda: {
+                "data": [
+                    {"index": 0, "embedding": [0.1, 0.2]}
+                ]
+            },
+        ),
+    ]
+
+    waits = []
+
+    monkeypatch.setattr(
+        "app.embeddings.voyage_provider.httpx.post",
+        lambda *args, **kwargs: responses.pop(0),
+    )
+
+    monkeypatch.setattr(
+        "app.embeddings.voyage_provider.time.sleep",
+        lambda seconds: waits.append(seconds),
+    )
+
+    provider = VoyageEmbeddingProvider(
+        max_retries=2,
+        initial_backoff=2,
+        max_backoff=10,
+    )
+
+    provider.embed_query("test query")
+
+    assert waits == [2, 4]
+
+
+def test_voyage_retry_honors_retry_after(monkeypatch):
+    monkeypatch.setenv("VOYAGE_API_KEY", "test-key")
+
+    from types import SimpleNamespace
+
+    responses = [
+        SimpleNamespace(
+            status_code=429,
+            headers={"Retry-After": "3"},
+            raise_for_status=lambda: None,
+        ),
+        SimpleNamespace(
+            status_code=200,
+            headers={},
+            raise_for_status=lambda: None,
+            json=lambda: {
+                "data": [
+                    {"index": 0, "embedding": [0.1, 0.2]}
+                ]
+            },
+        ),
+    ]
+
+    waits = []
+
+    monkeypatch.setattr(
+        "app.embeddings.voyage_provider.httpx.post",
+        lambda *args, **kwargs: responses.pop(0),
+    )
+
+    monkeypatch.setattr(
+        "app.embeddings.voyage_provider.time.sleep",
+        lambda seconds: waits.append(seconds),
+    )
+
+    provider = VoyageEmbeddingProvider(max_retries=1)
+
+    provider.embed_query("test query")
+
+    assert waits == [3.0]
