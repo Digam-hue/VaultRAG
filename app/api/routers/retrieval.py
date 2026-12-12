@@ -19,6 +19,11 @@ from app.vectorstore.chroma_store import ChromaVectorStore
 from pydantic import ConfigDict
 from app.api.dependencies.authorization import AllowedAccessLevels
 
+from app.services.reranker_factory import (
+    build_reranking_service,
+    get_rerank_candidate_k,
+)
+
 router = APIRouter(prefix="/retrieval", tags=["Retrieval"])
 logger = logging.getLogger(__name__)
 
@@ -82,6 +87,8 @@ def get_retrieval_service() -> RetrievalService:
     return RetrievalService(
         embedding_service=embedding_service,
         vector_store=vector_store,
+        reranking_service=build_reranking_service(),
+        rerank_candidate_k=get_rerank_candidate_k(),
     )
 
 
