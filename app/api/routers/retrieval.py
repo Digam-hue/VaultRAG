@@ -1,22 +1,17 @@
+
 import logging
 import os
 from functools import lru_cache
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel, Field, field_validator
-
-# from app.embeddings.huggingface_provider import (
-#     HuggingFaceEmbeddingProvider,
-# )
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.embeddings.voyage_provider import VoyageEmbeddingProvider
-
 from app.services.embedding_service import EmbeddingService
 from app.services.retrieval_service import RetrievalService
 from app.vectorstore.chroma_store import ChromaVectorStore
 
-from pydantic import ConfigDict
 from app.api.dependencies.authorization import AllowedAccessLevels
 
 from app.services.reranker_factory import (
@@ -24,8 +19,10 @@ from app.services.reranker_factory import (
     get_rerank_candidate_k,
 )
 
+
 router = APIRouter(prefix="/retrieval", tags=["Retrieval"])
 logger = logging.getLogger(__name__)
+
 
 class SearchRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -39,6 +36,7 @@ class SearchRequest(BaseModel):
         if not value.strip():
             raise ValueError("Question cannot be blank")
         return value
+
 
 class RetrievedChunk(BaseModel):
     page_content: str
@@ -58,16 +56,26 @@ class BM25RetrievedChunk(BaseModel):
     score: float
 
 
-
 class HybridSearchResponse(BaseModel):
     question: str
 
+    # Individual retrieval results
     vector_result_count: int
     bm25_result_count: int
+
+    # RRF candidate results before reranking
+    candidate_result_count: int
+
+    # Final results after reranking (or RRF if disabled)
     fused_result_count: int
+
+    # Whether reranking was actually applied
+    reranked: bool
 
     vector_results: list[RetrievedChunk]
     bm25_results: list[BM25RetrievedChunk]
+
+    candidate_results: list[dict]
     fused_results: list[dict]
 
 
@@ -117,8 +125,7 @@ def search_documents(
             status_code=502,
             detail="Document retrieval failed. Check server logs.",
         ) from exc
-        
-        
+
 
 @router.post(
     "/hybrid-search",
@@ -138,18 +145,24 @@ def hybrid_search_documents(
 
         vector_results = results["vector_results"]
         bm25_results = results["bm25_results"]
+        candidate_results = results["candidate_results"]
+        fused_results = results["fused_results"]
 
-        
         return HybridSearchResponse(
             question=request.question,
+
             vector_result_count=len(vector_results),
             bm25_result_count=len(bm25_results),
-            fused_result_count=len(results["fused_results"]),
+            candidate_result_count=len(candidate_results),
+            fused_result_count=len(fused_results),
+
+            reranked=results["reranked"],
+
             vector_results=vector_results,
             bm25_results=bm25_results,
-            fused_results=results["fused_results"],
+            candidate_results=candidate_results,
+            fused_results=fused_results,
         )
-
 
     except Exception as exc:
         logger.exception("Hybrid document retrieval failed")
