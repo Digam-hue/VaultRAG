@@ -6,6 +6,7 @@ from app.services.bm25_service import BM25Service
 from app.services.rrf_service import RRFService
 from app.vectorstore.base import VectorStore
 
+from app.services.reranking_service import RerankingService
 
 class RetrievalService:
     """Retrieve and combine relevant chunks using hybrid search."""
@@ -16,11 +17,20 @@ class RetrievalService:
         vector_store: VectorStore,
         bm25_service: BM25Service | None = None,
         rrf_service: RRFService | None = None,
+        reranking_service: RerankingService | None = None,
+        rerank_candidate_k: int = 20,
+        
     ) -> None:
         self.embedding_service = embedding_service
         self.vector_store = vector_store
         self.bm25_service = bm25_service or BM25Service()
         self.rrf_service = rrf_service or RRFService()
+        
+        if rerank_candidate_k <= 0:
+            raise ValueError("rerank_candidate_k must be greater than zero")
+
+        self.reranking_service = reranking_service
+        self.rerank_candidate_k = rerank_candidate_k
 
     def search(
         self,
@@ -74,30 +84,54 @@ class RetrievalService:
         top_k: int = 5,
         allowed_access_levels: Sequence[str] | None = None,
     ) -> dict:
-        """Run vector and BM25 retrieval, then fuse their rankings."""
+        """Run hybrid retrieval, RRF fusion and optional reranking."""
+
+        if not question.strip():
+            raise ValueError("Question cannot be empty")
+
+        if top_k <= 0:
+            raise ValueError("top_k must be greater than zero")
+
+        # Retrieve more candidates only when reranking is enabled.
+        candidate_k = (
+            max(top_k, self.rerank_candidate_k)
+            if self.reranking_service
+            else top_k
+        )
 
         vector_results = self.search(
             question=question,
-            top_k=top_k,
+            top_k=candidate_k,
             allowed_access_levels=allowed_access_levels,
         )
 
         bm25_results = self.keyword_search(
             question=question,
-            top_k=top_k,
+            top_k=candidate_k,
             allowed_access_levels=allowed_access_levels,
         )
 
-        fused_results = self.rrf_service.fuse(
+        candidate_results = self.rrf_service.fuse(
             result_lists={
                 "vector": vector_results,
                 "bm25": bm25_results,
             },
-            top_k=top_k,
+            top_k=candidate_k,
         )
+
+        if self.reranking_service:
+            fused_results = self.reranking_service.rerank(
+                question=question,
+                documents=candidate_results,
+                top_k=top_k,
+            )
+        else:
+            fused_results = candidate_results[:top_k]
 
         return {
             "vector_results": vector_results,
             "bm25_results": bm25_results,
+            "candidate_results": candidate_results,
             "fused_results": fused_results,
+            "reranked": self.reranking_service is not None,
         }
