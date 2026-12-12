@@ -6,8 +6,7 @@ from app.services.reranking_service import RerankingService
 
 def build_reranking_service() -> RerankingService | None:
     enabled = os.getenv(
-        "RERANKING_ENABLED",
-        "false",
+        "RERANKING_ENABLED"
     ).lower() in {"true", "1", "yes"}
 
     if not enabled:
