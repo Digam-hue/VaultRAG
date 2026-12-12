@@ -30,6 +30,7 @@ class RAGService:
             top_k=top_k,
             allowed_access_levels=allowed_access_levels,
         )
+        print("RETRIEVAL RESULTS:", retrieval_results)
 
         vector_results = retrieval_results["vector_results"]
         bm25_results = retrieval_results["bm25_results"]
