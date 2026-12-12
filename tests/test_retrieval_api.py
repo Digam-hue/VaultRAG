@@ -1,3 +1,4 @@
+
 from fastapi.testclient import TestClient
 
 from app.main import app
@@ -19,49 +20,82 @@ class FakeRetrievalService:
                 "distance": 0.08,
             }
         ]
+
     def hybrid_search(
-    self,
-    question,
-    top_k=5,
-    allowed_access_levels=None,
-):
+        self,
+        question,
+        top_k=5,
+        allowed_access_levels=None,
+    ):
         self.received_access_levels = allowed_access_levels
 
+        vector_results = [
+            {
+                "page_content": "Employees receive 20 days of annual leave.",
+                "metadata": {"source": "HR/leave_policy.txt"},
+                "distance": 0.08,
+            }
+        ]
+
+        bm25_results = [
+            {
+                "page_content": "Employees receive 20 days of annual leave.",
+                "metadata": {"source": "HR/leave_policy.txt"},
+                "score": 1.25,
+            }
+        ]
+
+        candidate_results = [
+            {
+                "page_content": "Employees receive 20 days of annual leave.",
+                "metadata": {
+                    "source": "HR/leave_policy.txt",
+                    "document_id": "doc-1",
+                    "chunk_id": 0,
+                },
+                "rrf_score": 0.032,
+                "retrieval_methods": ["vector", "bm25"],
+                "retrieval_ranks": {
+                    "vector": 1,
+                    "bm25": 1,
+                },
+                "retrieval_scores": {
+                    "vector_distance": 0.08,
+                    "bm25_score": 1.25,
+                },
+            },
+            {
+                "page_content": "Leave requests must be submitted through the portal.",
+                "metadata": {
+                    "source": "HR/leave_policy.txt",
+                    "document_id": "doc-1",
+                    "chunk_id": 1,
+                },
+                "rrf_score": 0.016,
+                "retrieval_methods": ["bm25"],
+                "retrieval_ranks": {
+                    "bm25": 2,
+                },
+                "retrieval_scores": {
+                    "bm25_score": 0.85,
+                },
+            },
+        ]
+
+        fused_results = [
+            {
+                **candidate_results[0],
+                "rerank_score": 0.98,
+                "rerank_rank": 1,
+            }
+        ]
+
         return {
-            "vector_results": [
-                {
-                    "page_content": "Employees receive 20 days of annual leave.",
-                    "metadata": {"source": "HR/leave_policy.txt"},
-                    "distance": 0.08,
-                }
-            ],
-            "bm25_results": [
-                {
-                    "page_content": "Employees receive 20 days of annual leave.",
-                    "metadata": {"source": "HR/leave_policy.txt"},
-                    "score": 1.25,
-                }
-            ],
-            "fused_results": [
-    {
-        "page_content": "Employees receive 20 days of annual leave.",
-        "metadata": {
-            "source": "HR/leave_policy.txt",
-            "document_id": "doc-1",
-            "chunk_id": 0,
-        },
-        "rrf_score": 0.032,
-        "retrieval_methods": ["vector", "bm25"],
-        "retrieval_ranks": {
-            "vector": 1,
-            "bm25": 1,
-        },
-        "retrieval_scores": {
-            "vector_distance": 0.08,
-            "bm25_score": 1.25,
-        },
-    }
-],
+            "vector_results": vector_results,
+            "bm25_results": bm25_results,
+            "candidate_results": candidate_results,
+            "fused_results": fused_results,
+            "reranked": True,
         }
 
 
@@ -180,27 +214,7 @@ def test_search_rejects_missing_question():
     )
 
     assert response.status_code == 422
-    
 
-def hybrid_search(self, question, top_k=5, allowed_access_levels=None):
-    self.received_access_levels = allowed_access_levels
-
-    return {
-        "vector_results": [
-            {
-                "page_content": "Employees receive 20 days of annual leave.",
-                "metadata": {"source": "HR/leave_policy.txt"},
-                "distance": 0.08,
-            }
-        ],
-        "bm25_results": [
-            {
-                "page_content": "Employees receive 20 days of annual leave.",
-                "metadata": {"source": "HR/leave_policy.txt"},
-                "score": 1.25,
-            }
-        ],
-    }
 
 def test_hybrid_search_requires_authentication():
     response = client.post(
@@ -234,6 +248,15 @@ def test_hybrid_search_uses_role_permissions():
 
     assert data["vector_result_count"] == 1
     assert data["bm25_result_count"] == 1
+    assert data["candidate_result_count"] == 2
+    assert data["fused_result_count"] == 1
+
+    assert data["reranked"] is True
+
+    assert "rrf_score" in data["candidate_results"][0]
+    assert "rerank_score" in data["fused_results"][0]
+    assert data["fused_results"][0]["rerank_rank"] == 1
+
     assert fake_service.received_access_levels == ("public", "hr")
 
 
