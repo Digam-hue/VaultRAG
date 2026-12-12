@@ -39,4 +39,9 @@ data/documents/*
 
 .venv_old/
 
-data/evaluation/indexed_chunks.json
+#Evaluation exports — generated locally
+/evaluation/indexed_chunks.json
+
+# Timestamped evaluation reports
+/evaluation/reports/evaluation_*.json
+/evaluation/reports/evaluation_*.md
