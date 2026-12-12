@@ -29,7 +29,7 @@ def calculate_precision_at_k(
 
     retrieved_top_k = retrieved[:k]
     relevant_count = sum(
-        chunk in relevant for chunk in retrieved_top_k
+        chunk in relevant for chunk in set(retrieved_top_k)
     )
 
     # Use K as the denominator, even if fewer than K chunks were returned.
