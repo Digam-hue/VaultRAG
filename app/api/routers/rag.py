@@ -18,6 +18,11 @@ from pydantic import field_validator
 from app.api.dependencies.authorization import AllowedAccessLevels
 from pydantic import ConfigDict
 
+from app.services.reranker_factory import (
+    build_reranking_service,
+    get_rerank_candidate_k,
+)
+
 router = APIRouter(
     prefix="/rag",
     tags=["RAG"],
@@ -60,6 +65,9 @@ def get_rag_service() -> RAGService:
     retrieval_service = RetrievalService(
         embedding_service=embedding_service,
         vector_store=vector_store,
+        
+        reranking_service=build_reranking_service(),
+        rerank_candidate_k=get_rerank_candidate_k(),
     )
 
     generation_service = GenerationService(
