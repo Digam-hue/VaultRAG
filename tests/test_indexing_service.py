@@ -1,8 +1,9 @@
 from pathlib import Path
 
+from app.core.config import IngestionConfig
 from app.ingestion.models import Document
 from app.services.indexing_service import IndexingService
-
+from app.services.ingestion_service import IngestionService
 
 class FakeIngestionService:
     def __init__(self):
