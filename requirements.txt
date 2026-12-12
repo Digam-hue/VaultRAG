@@ -42,3 +42,4 @@ pwdlib[argon2]>=0.2
 email-validator==2.4.0
 python-multipart==0.0.34
 rank-bm25==0.2.2
+sentence_transformers
