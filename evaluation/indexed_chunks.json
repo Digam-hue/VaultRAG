@@ -1,0 +1,602 @@
+[
+  {
+    "source": "Finance/monthly_report.txt",
+    "document_id": "45fc095a6f3eb5e2d71d3346508f06aeaa497b2bf73c90179ad9abea39781044",
+    "chunk_id": 0,
+    "chunk_count": 3,
+    "access_level": "public",
+    "page_content": "NORTHSTAR SYSTEMS\nFINANCE | MONTHLY FINANCIAL REPORT\nDocument ID: FIN-RPT-031 | Period: September 2026 | Issued: 08-Oct-2026\nCurrency: INR lakh | Confidentiality: Internal\n\n1. REVENUE AND COST\nSeptember recognized revenue was INR 312 lakh against a plan of INR 300 lakh, a positive variance of 4.0%.\nOperating expenses were INR 158 lakh against a plan of INR 165 lakh.\nOperating contribution before tax and exceptional items was INR 154 lakh.\n\n"
+  },
+  {
+    "source": "Finance/monthly_report.txt",
+    "document_id": "45fc095a6f3eb5e2d71d3346508f06aeaa497b2bf73c90179ad9abea39781044",
+    "chunk_id": 1,
+    "chunk_count": 3,
+    "access_level": "public",
+    "page_content": "2. CASH POSITION\nClosing unrestricted cash on 30 September was INR 620 lakh.\nReceivables older than 60 days totalled INR 42 lakh. Finance is following up on three enterprise invoices accounting for INR 29 lakh of that balance.\n\n3. BUSINESS DRIVERS\nRevenue exceeded plan due to two annual software renewals and an implementation milestone recognized in September.\nA distributor credit note of INR 7 lakh reduced gross billings but was included in the reported net revenue.\n\n"
+  },
+  {
+    "source": "Finance/monthly_report.txt",
+    "document_id": "45fc095a6f3eb5e2d71d3346508f06aeaa497b2bf73c90179ad9abea39781044",
+    "chunk_id": 2,
+    "chunk_count": 3,
+    "access_level": "public",
+    "page_content": "4. RISKS\nA delayed customer acceptance certificate may move INR 18 lakh of revenue recognition into October.\nThe report excludes unapproved pipeline opportunities and should not be used as a sales forecast.\n\n5. DEFINITIONS\nRecognized revenue follows the company's accounting policy. Sales pipeline value is not recognized revenue.\nFor regional sales bookings, see Sales/monthly_report.txt.\n"
+  },
+  {
+    "source": "Finance/quarterly_budget_summary.txt",
+    "document_id": "2c987081f2a5f8f5d7f76c07d6a43ed500c19e0f2e0022880f820c3e22bcd3ff",
+    "chunk_id": 0,
+    "chunk_count": 5,
+    "access_level": "public",
+    "page_content": "NORTHSTAR SYSTEMS\nFINANCE | Q2 FY2026 BUDGET SUMMARY\nDocument ID: FIN-RPT-024 | Reporting period: 01-Jul-2026 to 30-Sep-2026\nPrepared by: Financial Planning and Analysis | Issued: 12-Oct-2026\nCurrency: INR, amounts in lakh unless stated otherwise\n\n"
+  },
+  {
+    "source": "Finance/quarterly_budget_summary.txt",
+    "document_id": "2c987081f2a5f8f5d7f76c07d6a43ed500c19e0f2e0022880f820c3e22bcd3ff",
+    "chunk_id": 1,
+    "chunk_count": 5,
+    "access_level": "public",
+    "page_content": "1. EXECUTIVE SUMMARY\nApproved operating budget for Q2 was INR 480 lakh. Actual operating spend was INR 452 lakh, giving an underspend of INR 28 lakh or 5.8%.\nThe underspend was mainly caused by delayed hiring and deferred office refurbishment. It should not be interpreted as a permanent reduction in run-rate.\n\n"
+  },
+  {
+    "source": "Finance/quarterly_budget_summary.txt",
+    "document_id": "2c987081f2a5f8f5d7f76c07d6a43ed500c19e0f2e0022880f820c3e22bcd3ff",
+    "chunk_id": 2,
+    "chunk_count": 5,
+    "access_level": "public",
+    "page_content": "2. DEPARTMENT RESULTS\nEngineering: budget 170, actual 166, variance -4.\nSales and Marketing: budget 125, actual 119, variance -6.\nOperations: budget 110, actual 108, variance -2.\nPeople and Administration: budget 75, actual 59, variance -16.\n\n"
+  },
+  {
+    "source": "Finance/quarterly_budget_summary.txt",
+    "document_id": "2c987081f2a5f8f5d7f76c07d6a43ed500c19e0f2e0022880f820c3e22bcd3ff",
+    "chunk_id": 3,
+    "chunk_count": 5,
+    "access_level": "public",
+    "page_content": "3. KEY DRIVERS\nPeople and Administration underspent because 8 planned roles were filled later than forecast.\nSales and Marketing spent INR 9 lakh on the Bengaluru customer event; this was within the approved campaign allocation.\nOperations incurred INR 6 lakh of unplanned cold-storage maintenance, offset by lower freight volume.\n\n"
+  },
+  {
+    "source": "Finance/quarterly_budget_summary.txt",
+    "document_id": "2c987081f2a5f8f5d7f76c07d6a43ed500c19e0f2e0022880f820c3e22bcd3ff",
+    "chunk_id": 4,
+    "chunk_count": 5,
+    "access_level": "public",
+    "page_content": "4. FORECAST\nQ3 forecast operating spend is INR 495 lakh, including planned hiring and warehouse automation.\nDepartment heads must submit forecast changes by the fifth working day of each month.\n\n5. CONTROL\nA budget variance above 10% or INR 10 lakh, whichever threshold is reached first, requires a written explanation from the budget owner.\n"
+  },
+  {
+    "source": "Finance/reimbursement_procedure.txt",
+    "document_id": "11b2adaa3150f7803a29c4faf13ddbdcbc64127b8889ccf97c8556039608f393",
+    "chunk_id": 0,
+    "chunk_count": 3,
+    "access_level": "public",
+    "page_content": "NORTHSTAR SYSTEMS\nFINANCE | EMPLOYEE REIMBURSEMENT PROCEDURE\nDocument ID: FIN-PROC-012 | Version: 2.2 | Effective: 01-Feb-2026\nOwner: Accounts Payable\n\n1. ELIGIBLE CLAIMS\nEmployees may claim approved business expenses paid personally when the expense is necessary, reasonable and supported by evidence.\nPersonal purchases, fines, alcohol and expenses for non-business guests are not reimbursable.\n\n"
+  },
+  {
+    "source": "Finance/reimbursement_procedure.txt",
+    "document_id": "11b2adaa3150f7803a29c4faf13ddbdcbc64127b8889ccf97c8556039608f393",
+    "chunk_id": 1,
+    "chunk_count": 3,
+    "access_level": "public",
+    "page_content": "2. SUBMISSION\nCreate a claim in the Finance Portal. Select the correct cost centre, expense date and category.\nAttach a readable receipt showing supplier, date, items and total. Add the business purpose and manager approval reference.\n\n3. REVIEW\nThe manager confirms business purpose and budget ownership. Finance checks policy compliance, duplicate claims, tax details and supporting evidence.\nA returned claim must be corrected within 7 working days or it may be closed.\n\n"
+  },
+  {
+    "source": "Finance/reimbursement_procedure.txt",
+    "document_id": "11b2adaa3150f7803a29c4faf13ddbdcbc64127b8889ccf97c8556039608f393",
+    "chunk_id": 2,
+    "chunk_count": 3,
+    "access_level": "public",
+    "page_content": "4. PAYMENT\nApproved claims received by the 20th of a month are targeted for payment in the next monthly reimbursement cycle.\nClaims approved after the 20th move to the following cycle. Bank-detail changes must be completed through the employee self-service process.\n\n5. TRAVEL CLAIMS\nTravel-specific limits and pre-approval rules are defined in Finance/travel_expense_policy.txt.\nA receipt does not replace required pre-approval. Finance may request additional evidence before payment.\n"
+  },
+  {
+    "source": "Finance/travel_expense_policy.txt",
+    "document_id": "145614124bcf997ce9e173b6c029a6ced3339019fcbb28ccf06f7ca917a61d65",
+    "chunk_id": 0,
+    "chunk_count": 5,
+    "access_level": "public",
+    "page_content": "NORTHSTAR SYSTEMS\nFINANCE | TRAVEL AND EXPENSE POLICY\nDocument ID: FIN-POL-006 | Version: 3.0 | Effective: 01-Apr-2026\nOwner: Finance Operations\n\n1. PURPOSE\nThis policy controls reasonable business travel costs. Travel must have a documented business purpose and manager approval before booking.\n\n"
+  },
+  {
+    "source": "Finance/travel_expense_policy.txt",
+    "document_id": "145614124bcf997ce9e173b6c029a6ced3339019fcbb28ccf06f7ca917a61d65",
+    "chunk_id": 1,
+    "chunk_count": 5,
+    "access_level": "public",
+    "page_content": "2. APPROVAL LIMITS\nDomestic travel estimated below INR 25,000 requires manager approval.\nDomestic travel of INR 25,000 or more requires department-head approval.\nInternational travel requires department-head and Finance approval regardless of estimated cost.\n\n"
+  },
+  {
+    "source": "Finance/travel_expense_policy.txt",
+    "document_id": "145614124bcf997ce9e173b6c029a6ced3339019fcbb28ccf06f7ca917a61d65",
+    "chunk_id": 2,
+    "chunk_count": 5,
+    "access_level": "public",
+    "page_content": "3. TRANSPORT\nEmployees should select economical, safe transport consistent with the business schedule. Economy class is the standard for domestic flights.\nPremium-class upgrades are not reimbursable unless a documented medical or operational exception is approved in advance.\n\n"
+  },
+  {
+    "source": "Finance/travel_expense_policy.txt",
+    "document_id": "145614124bcf997ce9e173b6c029a6ced3339019fcbb28ccf06f7ca917a61d65",
+    "chunk_id": 3,
+    "chunk_count": 5,
+    "access_level": "public",
+    "page_content": "4. HOTEL AND MEALS\nHotel selection should follow the city cap published by Finance. Receipts are required for lodging.\nActual meal expenses are reimbursed up to INR 1,200 per travel day for domestic travel. Alcohol and personal entertainment are not reimbursable.\n\n"
+  },
+  {
+    "source": "Finance/travel_expense_policy.txt",
+    "document_id": "145614124bcf997ce9e173b6c029a6ced3339019fcbb28ccf06f7ca917a61d65",
+    "chunk_id": 4,
+    "chunk_count": 5,
+    "access_level": "public",
+    "page_content": "5. CLAIM SUBMISSION\nSubmit claims in the Finance Portal within 10 working days after the trip. Attach itemized receipts and the approval reference.\nClaims above INR 5,000 require itemized receipts. Lost-receipt declarations are reviewed individually and are not automatic approval.\n\n6. RELATED RULES\nGeneral employee reimbursements are covered by Finance/reimbursement_procedure.txt. Procurement of vendors is covered by Operations/procurement_procedure.txt.\n"
+  },
+  {
+    "source": "Finance/vendor_payment_terms.txt",
+    "document_id": "b0472a6308adf0e2e30799a03f5acec33ef82a1fb3a6b9ae73f821b9e9ad4269",
+    "chunk_id": 0,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "NORTHSTAR SYSTEMS\nFINANCE | VENDOR PAYMENT TERMS\nDocument ID: FIN-POL-018 | Version: 1.9 | Effective: 01-Jun-2026\nOwner: Treasury and Accounts Payable\n\n1. STANDARD TERMS\nThe standard payment term for approved domestic vendors is 30 calendar days from receipt of a valid invoice and completion of goods or service acceptance.\nA contract may specify a different term if Legal and Finance approve it before signature.\n\n"
+  },
+  {
+    "source": "Finance/vendor_payment_terms.txt",
+    "document_id": "b0472a6308adf0e2e30799a03f5acec33ef82a1fb3a6b9ae73f821b9e9ad4269",
+    "chunk_id": 1,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "2. INVOICE REQUIREMENTS\nInvoices must include the purchase-order number, legal entity name, tax registration details, invoice date and bank details already verified in the vendor master.\nInvoices without a valid purchase order are placed on hold unless an approved exception exists.\n\n"
+  },
+  {
+    "source": "Finance/vendor_payment_terms.txt",
+    "document_id": "b0472a6308adf0e2e30799a03f5acec33ef82a1fb3a6b9ae73f821b9e9ad4269",
+    "chunk_id": 2,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "3. PAYMENT RUNS\nDomestic vendor payments are processed twice monthly, normally on the 10th and 25th business day-adjusted dates.\nA payment run may be delayed by a public holiday, bank outage or unresolved compliance check.\n\n4. ADVANCES\nVendor advances require a signed contract, milestone schedule and Finance Controller approval.\nAn advance above INR 5 lakh additionally requires the CFO's approval.\n\n"
+  },
+  {
+    "source": "Finance/vendor_payment_terms.txt",
+    "document_id": "b0472a6308adf0e2e30799a03f5acec33ef82a1fb3a6b9ae73f821b9e9ad4269",
+    "chunk_id": 3,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "5. BANK DETAIL CHANGES\nAny vendor bank-account change must be verified through an independent callback to a known contact. Email-only instructions are insufficient.\nSuspected invoice fraud must be escalated to Finance Security immediately.\n"
+  },
+  {
+    "source": "HR/employee_exit_process.txt",
+    "document_id": "bcfe4866a6376da2b8fa27a39baa3787eb25edf61278b7be3625b30b8d964e3c",
+    "chunk_id": 0,
+    "chunk_count": 3,
+    "access_level": "hr",
+    "page_content": "NORTHSTAR SYSTEMS\nHUMAN RESOURCES | EMPLOYEE EXIT PROCESS\nDocument ID: HR-PROC-019 | Version: 2.0 | Effective: 01-Mar-2026\nOwner: People Operations\n\n1. NOTICE\nAn employee who resigns submits written notice to the manager and HR. The standard notice period is 60 calendar days for individual contributors and 90 calendar days for senior managers, unless the signed employment agreement states otherwise.\nThe notice-period start date is the date HR acknowledges receipt of the resignation.\n\n"
+  },
+  {
+    "source": "HR/employee_exit_process.txt",
+    "document_id": "bcfe4866a6376da2b8fa27a39baa3787eb25edf61278b7be3625b30b8d964e3c",
+    "chunk_id": 1,
+    "chunk_count": 3,
+    "access_level": "hr",
+    "page_content": "2. HANDOVER\nThe manager creates a handover plan covering active work, customer commitments, system ownership and pending approvals.\nThe employee returns company property and transfers business records to the approved team repository.\n\n3. ACCESS AND ASSETS\nIT disables access according to the approved exit schedule. Managers must not ask employees to share passwords.\nLaptop, access card and other issued assets are returned to Facilities. Missing assets are recorded for review.\n\n"
+  },
+  {
+    "source": "HR/employee_exit_process.txt",
+    "document_id": "bcfe4866a6376da2b8fa27a39baa3787eb25edf61278b7be3625b30b8d964e3c",
+    "chunk_id": 2,
+    "chunk_count": 3,
+    "access_level": "hr",
+    "page_content": "4. FINAL SETTLEMENT\nPayroll prepares final settlement after attendance, approved expenses, asset clearance and other required checks are complete.\nThe target is 30 calendar days after the last working day, subject to statutory requirements and unresolved claims.\n\n5. DOCUMENTS\nHR issues the experience and relieving documents after clearance. Questions about notice-period exceptions go to HR and Legal.\n"
+  },
+  {
+    "source": "HR/leave_policy.txt",
+    "document_id": "a75dff619b4973a30f337b22884d8f1d8ce80de148d5b95496aadd9198dd7a9c",
+    "chunk_id": 0,
+    "chunk_count": 4,
+    "access_level": "hr",
+    "page_content": "NORTHSTAR SYSTEMS\nHUMAN RESOURCES | LEAVE POLICY\nDocument ID: HR-POL-014 | Version: 3.2 | Effective: 01-Apr-2026\nOwner: People Operations | Review cycle: Annual\n\n1. PURPOSE\nThis policy defines paid time off for regular full-time employees in India. It applies after the employee joins the company and is separate from public holidays.\n\n"
+  },
+  {
+    "source": "HR/leave_policy.txt",
+    "document_id": "a75dff619b4973a30f337b22884d8f1d8ce80de148d5b95496aadd9198dd7a9c",
+    "chunk_id": 1,
+    "chunk_count": 4,
+    "access_level": "hr",
+    "page_content": "2. ANNUAL LEAVE\nEmployees receive 18 days of annual leave per completed calendar year. Leave accrues at 1.5 days per completed month. New joiners receive a prorated balance.\nA maximum of 12 unused annual-leave days may be carried forward into the next calendar year. Any balance above 12 expires on 31 December.\nAnnual leave of up to 2 consecutive days should be requested at least 3 working days in advance. Requests for 3 or more consecutive days should be submitted 10 working days in advance.\n\n"
+  },
+  {
+    "source": "HR/leave_policy.txt",
+    "document_id": "a75dff619b4973a30f337b22884d8f1d8ce80de148d5b95496aadd9198dd7a9c",
+    "chunk_id": 2,
+    "chunk_count": 4,
+    "access_level": "hr",
+    "page_content": "3. SICK LEAVE\nEmployees receive 8 sick-leave days per calendar year. A medical certificate may be requested for an absence exceeding 2 consecutive working days.\nUnused sick leave does not carry forward and is not paid out.\n\n4. APPROVAL\nThe employee submits a request through the People Portal. The reporting manager approves or declines it. HR Operations resolves policy exceptions.\nEmployees must not treat a pending request as approved.\n\n"
+  },
+  {
+    "source": "HR/leave_policy.txt",
+    "document_id": "a75dff619b4973a30f337b22884d8f1d8ce80de148d5b95496aadd9198dd7a9c",
+    "chunk_id": 3,
+    "chunk_count": 4,
+    "access_level": "hr",
+    "page_content": "5. RECORDS AND EXCEPTIONS\nThe People Portal balance is the official leave record. Contact people-ops@northstar.example for corrections.\nThis policy does not define parental leave; refer to HR/maternity_paternity_policy.txt.\n"
+  },
+  {
+    "source": "HR/maternity_paternity_policy.txt",
+    "document_id": "bece94ae6b0497fd6b98cb18742762cbff89726f301fbec42701858e9257e18e",
+    "chunk_id": 0,
+    "chunk_count": 4,
+    "access_level": "hr",
+    "page_content": "NORTHSTAR SYSTEMS\nHUMAN RESOURCES | PARENTAL LEAVE POLICY\nDocument ID: HR-POL-021 | Version: 2.1 | Effective: 01-Jan-2026\nOwner: People Operations\n\n1. SCOPE\nThis policy describes company parental-leave benefits for eligible employees in India. Statutory entitlements take precedence wherever applicable.\n\n"
+  },
+  {
+    "source": "HR/maternity_paternity_policy.txt",
+    "document_id": "bece94ae6b0497fd6b98cb18742762cbff89726f301fbec42701858e9257e18e",
+    "chunk_id": 1,
+    "chunk_count": 4,
+    "access_level": "hr",
+    "page_content": "2. MATERNITY LEAVE\nEligible employees may take up to 26 weeks of maternity leave for the first two surviving children, subject to applicable law and required documentation.\nFor employees with two or more surviving children, the company applies the statutory entitlement of 12 weeks.\nThe employee should notify HR as early as reasonably possible and provide the expected leave dates and supporting medical documentation.\n\n"
+  },
+  {
+    "source": "HR/maternity_paternity_policy.txt",
+    "document_id": "bece94ae6b0497fd6b98cb18742762cbff89726f301fbec42701858e9257e18e",
+    "chunk_id": 2,
+    "chunk_count": 4,
+    "access_level": "hr",
+    "page_content": "3. PATERNITY LEAVE\nEligible employees receive 10 working days of paid paternity leave following the birth or adoption of a child.\nThis leave should normally be used within 90 days of the event. A manager may approve a split arrangement in consultation with HR.\n\n4. ADOPTION\nAn eligible primary caregiver adopting a child below the age threshold specified by applicable law may request parental leave. HR confirms eligibility and duration against current legal requirements.\n\n"
+  },
+  {
+    "source": "HR/maternity_paternity_policy.txt",
+    "document_id": "bece94ae6b0497fd6b98cb18742762cbff89726f301fbec42701858e9257e18e",
+    "chunk_id": 3,
+    "chunk_count": 4,
+    "access_level": "hr",
+    "page_content": "5. PROCESS\nSubmit a confidential request to People Operations. HR confirms eligibility, records the leave dates and coordinates payroll treatment.\nManagers should plan temporary coverage without requesting unnecessary medical details.\n\n6. RELATED DOCUMENTS\nAnnual and sick leave are governed by HR/leave_policy.txt. Benefits questions should be sent to people-ops@northstar.example.\n"
+  },
+  {
+    "source": "HR/probation_review_process.txt",
+    "document_id": "f2878003d4b37439016a23c5d5d5af2f9c71eefd3e8a33dfd3025d81a0121f5b",
+    "chunk_id": 0,
+    "chunk_count": 4,
+    "access_level": "hr",
+    "page_content": "NORTHSTAR SYSTEMS\nHUMAN RESOURCES | PROBATION REVIEW PROCESS\nDocument ID: HR-PROC-008 | Version: 1.7 | Effective: 15-Feb-2026\nOwner: Talent and People Operations\n\n1. STANDARD PERIOD\nNew employees normally complete a six-month probation period. The appointment letter may specify a different period where approved by HR.\nProbation is used to review role performance, collaboration, conduct and completion of required training.\n\n"
+  },
+  {
+    "source": "HR/probation_review_process.txt",
+    "document_id": "f2878003d4b37439016a23c5d5d5af2f9c71eefd3e8a33dfd3025d81a0121f5b",
+    "chunk_id": 1,
+    "chunk_count": 4,
+    "access_level": "hr",
+    "page_content": "2. REVIEW CHECKPOINTS\nThe manager schedules a 30-day check-in, a 90-day review and a final review before the probation end date.\nThe employee completes a self-assessment before the 90-day and final reviews.\nThe manager records measurable examples against the role objectives rather than relying on general impressions.\n\n"
+  },
+  {
+    "source": "HR/probation_review_process.txt",
+    "document_id": "f2878003d4b37439016a23c5d5d5af2f9c71eefd3e8a33dfd3025d81a0121f5b",
+    "chunk_id": 2,
+    "chunk_count": 4,
+    "access_level": "hr",
+    "page_content": "3. POSSIBLE OUTCOMES\nThe final recommendation may be confirmation, extension with documented objectives, or separation in accordance with the appointment terms and applicable law.\nAn extension requires HR approval, a written reason and a revised review date. The normal extension should not exceed three months without Head of HR approval.\n\n"
+  },
+  {
+    "source": "HR/probation_review_process.txt",
+    "document_id": "f2878003d4b37439016a23c5d5d5af2f9c71eefd3e8a33dfd3025d81a0121f5b",
+    "chunk_id": 3,
+    "chunk_count": 4,
+    "access_level": "hr",
+    "page_content": "4. RESPONSIBILITIES\nManagers submit the final recommendation at least 10 working days before the probation end date.\nHR checks documentation and issues the formal outcome letter. Only HR may update the official employment status.\n\n5. RECORDS\nReview forms are stored in the restricted employee record system. Do not send performance records to broad mailing lists.\nQuestions: people-ops@northstar.example.\n"
+  },
+  {
+    "source": "HR/remote_work_guidelines.txt",
+    "document_id": "4bade9d739d36c583fc986f94be388c249c09af3181480d1600678b2ac8dda76",
+    "chunk_id": 0,
+    "chunk_count": 4,
+    "access_level": "hr",
+    "page_content": "NORTHSTAR SYSTEMS\nHUMAN RESOURCES | REMOTE WORK GUIDELINES\nDocument ID: HR-GEN-011 | Version: 2.4 | Effective: 01-May-2026\nOwner: People Operations and IT\n\n1. WORK ARRANGEMENT\nEligible teams may work remotely up to two days per week with manager agreement. Team-specific customer, laboratory or warehouse duties may require on-site attendance.\nRemote work is an arrangement, not a change to the employee's contracted work location.\n\n"
+  },
+  {
+    "source": "HR/remote_work_guidelines.txt",
+    "document_id": "4bade9d739d36c583fc986f94be388c249c09af3181480d1600678b2ac8dda76",
+    "chunk_id": 1,
+    "chunk_count": 4,
+    "access_level": "hr",
+    "page_content": "2. AVAILABILITY\nEmployees should be reachable during the team's agreed collaboration window, normally 10:00 to 16:00 local time.\nCalendar status must reflect meetings and planned unavailability. Managers should assess outcomes rather than continuous online presence.\n\n"
+  },
+  {
+    "source": "HR/remote_work_guidelines.txt",
+    "document_id": "4bade9d739d36c583fc986f94be388c249c09af3181480d1600678b2ac8dda76",
+    "chunk_id": 2,
+    "chunk_count": 4,
+    "access_level": "hr",
+    "page_content": "3. SECURITY\nUse company-managed devices and the approved VPN when accessing internal systems. Do not use public computers or shared family devices for company information.\nConfidential files must remain in approved storage. Report a lost device or suspected account compromise to IT Security immediately.\n\n"
+  },
+  {
+    "source": "HR/remote_work_guidelines.txt",
+    "document_id": "4bade9d739d36c583fc986f94be388c249c09af3181480d1600678b2ac8dda76",
+    "chunk_id": 3,
+    "chunk_count": 4,
+    "access_level": "hr",
+    "page_content": "4. EQUIPMENT\nStandard laptop and headset are company-provided. Additional equipment requires manager approval and must follow the procurement procedure.\nInternet reimbursement, if available to a role, is governed by the applicable finance benefit schedule.\n\n5. EXCEPTIONS\nA temporary change due to health, caregiving or business continuity should be discussed privately with HR and the manager.\nThis guideline does not override information-security controls or customer-site requirements.\n"
+  },
+  {
+    "source": "Operations/delivery_sla.txt",
+    "document_id": "ccdd0437cac45ea98dcb83d95c554d457c8203d57ee734d48e2df273c64dcbdf",
+    "chunk_id": 0,
+    "chunk_count": 3,
+    "access_level": "public",
+    "page_content": "NORTHSTAR SYSTEMS\nOPERATIONS | CUSTOMER DELIVERY SERVICE LEVEL\nDocument ID: OPS-SLA-007 | Version: 2.1 | Effective: 01-Jul-2026\nOwner: Logistics Operations\n\n1. SERVICE TARGETS\nFor metro destinations, 95% of standard shipments should be delivered within two business days after dispatch.\nFor non-metro destinations, the target is 90% within five business days.\nThese are monthly service targets and not a guarantee for every shipment.\n\n"
+  },
+  {
+    "source": "Operations/delivery_sla.txt",
+    "document_id": "ccdd0437cac45ea98dcb83d95c554d457c8203d57ee734d48e2df273c64dcbdf",
+    "chunk_id": 1,
+    "chunk_count": 3,
+    "access_level": "public",
+    "page_content": "2. CLOCK START\nThe delivery clock starts when the carrier scans the shipment as picked up.\nOrders awaiting customer documentation, payment clearance or stock release are excluded until the hold is removed.\n\n3. EXCEPTIONS\nWeather disruption, customer closure, incorrect address and force majeure events are recorded as exception codes.\nOperations must notify the account team when a shipment is forecast to miss its committed delivery date by more than one business day.\n\n"
+  },
+  {
+    "source": "Operations/delivery_sla.txt",
+    "document_id": "ccdd0437cac45ea98dcb83d95c554d457c8203d57ee734d48e2df273c64dcbdf",
+    "chunk_id": 2,
+    "chunk_count": 3,
+    "access_level": "public",
+    "page_content": "4. MEASUREMENT\nOn-time delivery rate equals eligible shipments delivered by the promised date divided by all eligible delivered shipments in the reporting period.\nCancelled orders and shipments still in transit are reported separately.\n\n5. ESCALATION\nA strategic customer shipment delayed by more than 48 hours is escalated to the Logistics Manager.\nMonthly SLA results are reviewed with Sales and Customer Success.\n"
+  },
+  {
+    "source": "Operations/inventory_control_policy.txt",
+    "document_id": "c99e38ea967740b0b16854bf92cb8b4af49c08082aa8337bed2ed79352463f80",
+    "chunk_id": 0,
+    "chunk_count": 3,
+    "access_level": "public",
+    "page_content": "NORTHSTAR SYSTEMS\nOPERATIONS | INVENTORY CONTROL POLICY\nDocument ID: OPS-POL-010 | Version: 1.8 | Effective: 01-Apr-2026\nOwner: Inventory Planning\n\n1. STOCK ACCURACY\nThe target inventory record accuracy is at least 98.5% by SKU and location.\nCycle counts are performed weekly for A-class items, monthly for B-class items and quarterly for C-class items.\n\n"
+  },
+  {
+    "source": "Operations/inventory_control_policy.txt",
+    "document_id": "c99e38ea967740b0b16854bf92cb8b4af49c08082aa8337bed2ed79352463f80",
+    "chunk_id": 1,
+    "chunk_count": 3,
+    "access_level": "public",
+    "page_content": "2. VARIANCE THRESHOLDS\nA quantity variance above 2 units or INR 10,000 value, whichever is lower, requires supervisor review.\nA variance above INR 50,000 requires Operations Manager and Finance notification.\nAdjustments must include a reason code and evidence.\n\n3. STOCK STATUS\nAvailable, reserved, damaged, quarantine and in-transit stock must use separate status codes.\nQuarantined or damaged stock must never be allocated to a customer order.\n\n"
+  },
+  {
+    "source": "Operations/inventory_control_policy.txt",
+    "document_id": "c99e38ea967740b0b16854bf92cb8b4af49c08082aa8337bed2ed79352463f80",
+    "chunk_id": 2,
+    "chunk_count": 3,
+    "access_level": "public",
+    "page_content": "4. REORDER CONTROL\nReorder points are calculated using average demand during lead time plus safety stock.\nPlanning reviews reorder parameters monthly and after a supplier lead-time change above 20%.\n\n5. GOVERNANCE\nNo employee may approve their own inventory adjustment above INR 25,000.\nThe warehouse SOP defines receiving, put-away, picking and dispatch controls.\n"
+  },
+  {
+    "source": "Operations/procurement_procedure.txt",
+    "document_id": "7dce67fee90b7227cbb291199062114a9b0c5911f16bf43d7f4bacbd1b30e110",
+    "chunk_id": 0,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "NORTHSTAR SYSTEMS\nOPERATIONS | PROCUREMENT PROCEDURE\nDocument ID: OPS-PROC-016 | Version: 2.0 | Effective: 01-May-2026\nOwner: Strategic Sourcing\n\n1. PURCHASE REQUEST\nThe requesting team creates a purchase request with business purpose, specification, quantity, delivery date and cost centre.\nThe budget owner confirms available budget before sourcing begins.\n\n"
+  },
+  {
+    "source": "Operations/procurement_procedure.txt",
+    "document_id": "7dce67fee90b7227cbb291199062114a9b0c5911f16bf43d7f4bacbd1b30e110",
+    "chunk_id": 1,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "2. QUOTATIONS\nPurchases below INR 50,000 may use one quotation with a documented price reasonableness check.\nPurchases from INR 50,000 to INR 5 lakh require at least two comparable quotations.\nPurchases above INR 5 lakh require at least three quotations unless a sole-source exception is approved.\n\n"
+  },
+  {
+    "source": "Operations/procurement_procedure.txt",
+    "document_id": "7dce67fee90b7227cbb291199062114a9b0c5911f16bf43d7f4bacbd1b30e110",
+    "chunk_id": 2,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "3. APPROVAL\nThe department head approves the selected supplier and commercial rationale.\nFinance confirms budget availability. Legal reviews contracts with non-standard liability, data or termination terms.\n\n4. PURCHASE ORDER\nA purchase order must be issued before the supplier starts work or ships goods.\nEmployees must not divide a purchase to avoid quotation or approval thresholds.\n\n"
+  },
+  {
+    "source": "Operations/procurement_procedure.txt",
+    "document_id": "7dce67fee90b7227cbb291199062114a9b0c5911f16bf43d7f4bacbd1b30e110",
+    "chunk_id": 3,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "5. RECEIPT AND PAYMENT\nThe receiving team records goods or service acceptance. Accounts Payable matches the purchase order, receipt and invoice.\nVendor payment timing is governed by Finance/vendor_payment_terms.txt.\n"
+  },
+  {
+    "source": "Operations/service_level_policy.txt",
+    "document_id": "b86be2d02b9acddcbca64c6648e730cc8e9d2f71d6f8f6e7138b996e320ef315",
+    "chunk_id": 0,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "NORTHSTAR SYSTEMS\nOPERATIONS | INTERNAL SERVICE DESK POLICY\nDocument ID: OPS-POL-022 | Version: 1.4 | Effective: 01-Sep-2026\nOwner: Business Operations\n\n1. PURPOSE\nThis policy defines response targets for internal service-desk requests. It is separate from customer delivery commitments.\n\n"
+  },
+  {
+    "source": "Operations/service_level_policy.txt",
+    "document_id": "b86be2d02b9acddcbca64c6648e730cc8e9d2f71d6f8f6e7138b996e320ef315",
+    "chunk_id": 1,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "2. PRIORITY LEVELS\nP1 Critical: company-wide outage or critical business process unavailable. Initial response target: 30 minutes.\nP2 High: major team workflow blocked with no reasonable workaround. Initial response target: 2 business hours.\nP3 Normal: individual issue with a workaround available. Initial response target: 1 business day.\nP4 Request: access, information or standard service request. Initial response target: 2 business days.\n\n"
+  },
+  {
+    "source": "Operations/service_level_policy.txt",
+    "document_id": "b86be2d02b9acddcbca64c6648e730cc8e9d2f71d6f8f6e7138b996e320ef315",
+    "chunk_id": 2,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "3. RESOLUTION\nResponse time measures acknowledgement and ownership, not final resolution.\nThe service desk provides an estimated next update when resolution requires another team or external supplier.\n\n4. REQUEST DETAILS\nTickets should include affected service, business impact, time observed, contact details and relevant error text.\nPasswords, authentication codes and sensitive personal data must not be entered in ticket descriptions.\n\n"
+  },
+  {
+    "source": "Operations/service_level_policy.txt",
+    "document_id": "b86be2d02b9acddcbca64c6648e730cc8e9d2f71d6f8f6e7138b996e320ef315",
+    "chunk_id": 3,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "5. ESCALATION\nP1 incidents are escalated immediately to the on-call lead. Repeated P2 incidents are reviewed in the weekly operations meeting.\n"
+  },
+  {
+    "source": "Operations/warehouse_sop.txt",
+    "document_id": "e47f3fd49c78dbf71d40a3b44f95bedf9bf267713f43692ab6c615b96fdaa0b4",
+    "chunk_id": 0,
+    "chunk_count": 3,
+    "access_level": "public",
+    "page_content": "NORTHSTAR SYSTEMS\nOPERATIONS | WAREHOUSE STANDARD OPERATING PROCEDURE\nDocument ID: OPS-SOP-003 | Version: 2.3 | Effective: 01-Jun-2026\nOwner: Supply Chain Operations\n\n1. RECEIVING\nWarehouse staff compare delivered quantities with the purchase order and delivery note.\nVisible damage, seal mismatch or quantity variance must be photographed and recorded before the driver leaves where practical.\nUnverified stock must be placed in the receiving-hold zone and must not be available for picking.\n\n"
+  },
+  {
+    "source": "Operations/warehouse_sop.txt",
+    "document_id": "e47f3fd49c78dbf71d40a3b44f95bedf9bf267713f43692ab6c615b96fdaa0b4",
+    "chunk_id": 1,
+    "chunk_count": 3,
+    "access_level": "public",
+    "page_content": "2. PUT-AWAY\nAccepted goods receive a location label and are scanned into the inventory system.\nTemperature-controlled items must be moved to the assigned zone within 20 minutes of acceptance.\n\n3. PICKING AND PACKING\nPickers scan the item and bin location. A second scan confirms the SKU and quantity.\nHigh-value orders require an independent packing check before dispatch.\n\n"
+  },
+  {
+    "source": "Operations/warehouse_sop.txt",
+    "document_id": "e47f3fd49c78dbf71d40a3b44f95bedf9bf267713f43692ab6c615b96fdaa0b4",
+    "chunk_id": 2,
+    "chunk_count": 3,
+    "access_level": "public",
+    "page_content": "4. DISPATCH\nDispatch staff verify carrier, shipment label, package count and customer delivery instruction.\nThe shipment record must include dispatch time and tracking reference.\n\n5. INCIDENTS\nInventory mismatch, damaged goods and system outages are logged before the end of the shift.\nThe shift supervisor assigns an owner and target resolution date.\n"
+  },
+  {
+    "source": "Sales/customer_discount_policy.txt",
+    "document_id": "7bdd6b860a458f8212c24bb3a719e162e7db3f18aee20c8ea18fef0737ef30c7",
+    "chunk_id": 0,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "NORTHSTAR SYSTEMS\nSALES | CUSTOMER DISCOUNT POLICY\nDocument ID: SAL-POL-009 | Version: 2.0 | Effective: 01-Aug-2026\nOwner: Commercial Operations\n\n1. PURPOSE\nThis policy sets approval controls for discounts on new subscription and implementation contracts.\nDiscounts must be based on documented commercial reasons and must preserve approved deal economics.\n\n"
+  },
+  {
+    "source": "Sales/customer_discount_policy.txt",
+    "document_id": "7bdd6b860a458f8212c24bb3a719e162e7db3f18aee20c8ea18fef0737ef30c7",
+    "chunk_id": 1,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "2. APPROVAL MATRIX\nA sales manager may approve a discount up to 10% when the deal remains above the approved minimum margin.\nA Regional Sales Director may approve discounts greater than 10% and up to 20%.\nDiscounts greater than 20%, non-standard free periods exceeding 60 days, or waived implementation fees require CFO approval.\n\n"
+  },
+  {
+    "source": "Sales/customer_discount_policy.txt",
+    "document_id": "7bdd6b860a458f8212c24bb3a719e162e7db3f18aee20c8ea18fef0737ef30c7",
+    "chunk_id": 2,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "3. DOCUMENTATION\nThe CRM record must contain list price, proposed price, discount percentage, contract term, margin estimate and approval reference.\nApproval must be recorded before the proposal is sent to the customer.\n\n4. RESTRICTIONS\nEmployees must not split a deal into smaller orders to bypass an approval threshold.\nDiscounts cannot be promised verbally and regularized after signature.\n\n"
+  },
+  {
+    "source": "Sales/customer_discount_policy.txt",
+    "document_id": "7bdd6b860a458f8212c24bb3a719e162e7db3f18aee20c8ea18fef0737ef30c7",
+    "chunk_id": 3,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "5. RENEWALS\nRenewal discounts require evidence of customer value, competitive context and retention risk.\nAny exception to this policy requires Commercial Operations and Finance review.\n"
+  },
+  {
+    "source": "Sales/monthly_report.txt",
+    "document_id": "a50dcfeb4de38de6212a48804a6dccde5ee6cdb2da8b92a80a330a0db0fc8856",
+    "chunk_id": 0,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "NORTHSTAR SYSTEMS\nSALES | MONTHLY COMMERCIAL REPORT\nDocument ID: SAL-RPT-028 | Period: September 2026 | Issued: 07-Oct-2026\nCurrency: INR lakh | Owner: Revenue Operations\n\n1. BOOKINGS\nSeptember signed bookings were INR 286 lakh against a target of INR 270 lakh, achieving 105.9%.\nSouth region contributed INR 104 lakh, West INR 73 lakh, North INR 68 lakh and East INR 41 lakh.\n\n"
+  },
+  {
+    "source": "Sales/monthly_report.txt",
+    "document_id": "a50dcfeb4de38de6212a48804a6dccde5ee6cdb2da8b92a80a330a0db0fc8856",
+    "chunk_id": 1,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "2. PIPELINE\nQualified pipeline for Q4 was INR 1,180 lakh at month end.\nCommit opportunities totalled INR 310 lakh. Best-case opportunities totalled INR 420 lakh.\nPipeline values are not recognized revenue and may change as customer decisions progress.\n\n"
+  },
+  {
+    "source": "Sales/monthly_report.txt",
+    "document_id": "a50dcfeb4de38de6212a48804a6dccde5ee6cdb2da8b92a80a330a0db0fc8856",
+    "chunk_id": 2,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "3. DEAL ACTIVITY\nA South-region logistics customer signed a three-year subscription worth INR 36 lakh in annual contract value.\nA West-region manufacturing proposal worth INR 52 lakh moved to negotiation but is not yet signed.\nTwo renewals worth INR 24 lakh were completed before their contract deadlines.\n\n4. RISKS\nThe largest Q4 opportunity depends on completion of a customer security review.\nThree opportunities have close dates within 30 days but no confirmed procurement schedule.\n\n"
+  },
+  {
+    "source": "Sales/monthly_report.txt",
+    "document_id": "a50dcfeb4de38de6212a48804a6dccde5ee6cdb2da8b92a80a330a0db0fc8856",
+    "chunk_id": 3,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "5. REPORTING NOTE\nThis report covers commercial bookings and pipeline. Recognized revenue and cash figures are in Finance/monthly_report.txt.\n"
+  },
+  {
+    "source": "Sales/pipeline_review_process.txt",
+    "document_id": "d0012a6d9865ec7f4e9f341993b829849882f11a248bd28e37541546f4d3bab8",
+    "chunk_id": 0,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "NORTHSTAR SYSTEMS\nSALES | WEEKLY PIPELINE REVIEW PROCESS\nDocument ID: SAL-PROC-013 | Version: 1.6 | Effective: 15-May-2026\nOwner: Revenue Operations\n\n1. CADENCE\nRegional teams hold a weekly pipeline review. The regional manager chairs the meeting and account owners update CRM records before the meeting.\nThe monthly executive review consolidates regional forecasts and material deal risks.\n\n"
+  },
+  {
+    "source": "Sales/pipeline_review_process.txt",
+    "document_id": "d0012a6d9865ec7f4e9f341993b829849882f11a248bd28e37541546f4d3bab8",
+    "chunk_id": 1,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "2. REQUIRED FIELDS\nEvery open opportunity must have an owner, amount, stage, expected close date, next action and next-action date.\nOpportunities without customer activity for 30 days are flagged for review.\nClose dates must reflect the customer's decision timetable, not the seller's quarter-end preference.\n\n"
+  },
+  {
+    "source": "Sales/pipeline_review_process.txt",
+    "document_id": "d0012a6d9865ec7f4e9f341993b829849882f11a248bd28e37541546f4d3bab8",
+    "chunk_id": 2,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "3. REVIEW QUESTIONS\nWhat customer evidence supports the current stage?\nWho approves the purchase and who can block it?\nWhat legal, security, technical or procurement steps remain?\nWhat changed since the previous review?\n\n4. FORECAST CATEGORIES\nPipeline: early or unqualified opportunities.\nBest case: plausible opportunity with material uncertainty.\nCommit: customer-validated close plan with no critical unresolved blocker.\n\n"
+  },
+  {
+    "source": "Sales/pipeline_review_process.txt",
+    "document_id": "d0012a6d9865ec7f4e9f341993b829849882f11a248bd28e37541546f4d3bab8",
+    "chunk_id": 3,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "5. ESCALATION\nA material opportunity at risk above INR 50 lakh is escalated to the Regional Sales Director.\nLost opportunities require a structured loss reason within five working days.\n"
+  },
+  {
+    "source": "Sales/regional_sales_targets.txt",
+    "document_id": "abd5cfea347231cdad363e1b5cde575bdc70e7898325e206354501cd3c9e960d",
+    "chunk_id": 0,
+    "chunk_count": 3,
+    "access_level": "public",
+    "page_content": "NORTHSTAR SYSTEMS\nSALES | FY2026 REGIONAL TARGETS\nDocument ID: SAL-PLN-015 | Version: 1.3 | Issued: 05-Apr-2026\nOwner: Revenue Operations | Currency: INR lakh\n\n1. ANNUAL TARGETS\nNorth region: INR 1,200 lakh.\nSouth region: INR 1,450 lakh.\nWest region: INR 1,100 lakh.\nEast region: INR 750 lakh.\nCompany annual new-business target: INR 4,500 lakh.\n\n2. QUARTERLY PHASING\nQ1: 20% of annual target.\nQ2: 23%.\nQ3: 27%.\nQ4: 30%.\nTargets are planning allocations, not guaranteed revenue.\n\n"
+  },
+  {
+    "source": "Sales/regional_sales_targets.txt",
+    "document_id": "abd5cfea347231cdad363e1b5cde575bdc70e7898325e206354501cd3c9e960d",
+    "chunk_id": 1,
+    "chunk_count": 3,
+    "access_level": "public",
+    "page_content": "3. PERFORMANCE REVIEW\nRegional managers review bookings, recognized revenue, pipeline coverage and renewal risk separately.\nA region below 85% of its quarterly bookings target must submit a recovery plan within 10 working days.\n\n"
+  },
+  {
+    "source": "Sales/regional_sales_targets.txt",
+    "document_id": "abd5cfea347231cdad363e1b5cde575bdc70e7898325e206354501cd3c9e960d",
+    "chunk_id": 2,
+    "chunk_count": 3,
+    "access_level": "public",
+    "page_content": "4. DEFINITIONS\nBookings represent signed commercial commitments recorded by Sales Operations.\nRecognized revenue is reported by Finance under the accounting policy and may occur later than booking.\nPipeline is an estimate of potential future business and must not be reported as achieved revenue.\n\n5. DATA OWNER\nCRM opportunity data is the source for pipeline and bookings. Finance/monthly_report.txt is the source for recognized revenue.\n"
+  },
+  {
+    "source": "Sales/sales_playbook.txt",
+    "document_id": "0f3057f69c3f3f9a1b99cb6a82d6a09042b5aeb01d66d6bcc27ec652957e7b61",
+    "chunk_id": 0,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "NORTHSTAR SYSTEMS\nSALES | ENTERPRISE SALES PLAYBOOK\nDocument ID: SAL-GEN-004 | Version: 2.5 | Effective: 01-Jul-2026\nOwner: Revenue Operations\n\n1. SALES STAGES\nNew leads enter the qualification queue. A qualified opportunity must have an identified business problem, a plausible budget, a decision process and an agreed next step.\nDiscovery is complete only when the account executive records the customer's current process, desired outcome, timeline and key stakeholders.\n\n"
+  },
+  {
+    "source": "Sales/sales_playbook.txt",
+    "document_id": "0f3057f69c3f3f9a1b99cb6a82d6a09042b5aeb01d66d6bcc27ec652957e7b61",
+    "chunk_id": 1,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "2. PIPELINE STAGES\nQualified: problem and buyer confirmed.\nSolution review: product fit and technical requirements assessed.\nProposal: written scope and commercial offer sent.\nNegotiation: legal, procurement or commercial terms under review.\nClosed won/lost: signed order or documented loss reason.\n\n"
+  },
+  {
+    "source": "Sales/sales_playbook.txt",
+    "document_id": "0f3057f69c3f3f9a1b99cb6a82d6a09042b5aeb01d66d6bcc27ec652957e7b61",
+    "chunk_id": 2,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "3. FORECASTING\nCommit opportunities require a confirmed decision process, a customer-validated close date and no unresolved critical blocker.\nVerbal enthusiasm alone is not sufficient evidence for Commit status.\n\n4. DISCOUNTS\nStandard discounts up to 10% may be approved by the sales manager within the approved deal margin.\nDiscounts above 10% and up to 20% require the Regional Sales Director.\nAny discount above 20% requires CFO approval and a documented strategic rationale.\n\n"
+  },
+  {
+    "source": "Sales/sales_playbook.txt",
+    "document_id": "0f3057f69c3f3f9a1b99cb6a82d6a09042b5aeb01d66d6bcc27ec652957e7b61",
+    "chunk_id": 3,
+    "chunk_count": 4,
+    "access_level": "public",
+    "page_content": "5. HANDOFF\nAfter signature, the account executive completes the customer handoff record within two working days.\nImplementation scope and acceptance criteria must match the signed order form.\n"
+  }
+]

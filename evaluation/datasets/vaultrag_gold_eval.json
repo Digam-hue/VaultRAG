@@ -1,0 +1,487 @@
+{
+  "dataset_name": "vaultrag_gold_retrieval_eval_v1",
+  "description": "Gold-standard retrieval evaluation dataset for VaultRAG",
+  "query_count": 30,
+  "queries": [
+    {
+      "query_id": "HR_001",
+      "department": "HR",
+      "query": "How many unused vacation days can I carry over into next year?",
+      "expected_answer": "A maximum of 12 unused annual-leave days may be carried forward; any balance above 12 expires on 31 December.",
+      "relevant_chunks": [
+        {
+          "source": "HR/leave_policy.txt",
+          "document_id": "a75dff619b4973a30f337b22884d8f1d8ce80de148d5b95496aadd9198dd7a9c",
+          "chunk_id": 1,
+          "access_level": "hr"
+        }
+      ],
+      "evaluation_role": "hr"
+    },
+    {
+      "query_id": "HR_002",
+      "department": "HR",
+      "query": "After how many days of sick absence will I be asked for a doctor's note?",
+      "expected_answer": "A medical certificate may be requested for a sick-leave absence exceeding 2 consecutive working days.",
+      "relevant_chunks": [
+        {
+          "source": "HR/leave_policy.txt",
+          "document_id": "a75dff619b4973a30f337b22884d8f1d8ce80de148d5b95496aadd9198dd7a9c",
+          "chunk_id": 2,
+          "access_level": "hr"
+        }
+      ],
+      "evaluation_role": "hr"
+    },
+    {
+      "query_id": "HR_003",
+      "department": "HR",
+      "query": "How long is maternity leave for someone having their first child?",
+      "expected_answer": "Eligible employees may take up to 26 weeks of maternity leave for the first two surviving children, subject to applicable law and documentation.",
+      "relevant_chunks": [
+        {
+          "source": "HR/maternity_paternity_policy.txt",
+          "document_id": "bece94ae6b0497fd6b98cb18742762cbff89726f301fbec42701858e9257e18e",
+          "chunk_id": 1,
+          "access_level": "hr"
+        }
+      ],
+      "evaluation_role": "hr"
+    },
+    {
+      "query_id": "HR_004",
+      "department": "HR",
+      "query": "How much paid time off does a new father get, and by when should he take it?",
+      "expected_answer": "10 working days of paid paternity leave following the birth or adoption of a child, normally used within 90 days of the event.",
+      "relevant_chunks": [
+        {
+          "source": "HR/maternity_paternity_policy.txt",
+          "document_id": "bece94ae6b0497fd6b98cb18742762cbff89726f301fbec42701858e9257e18e",
+          "chunk_id": 2,
+          "access_level": "hr"
+        }
+      ],
+      "evaluation_role": "hr"
+    },
+    {
+      "query_id": "HR_005",
+      "department": "HR",
+      "query": "I'm a senior manager and want to resign. How much notice do I have to serve?",
+      "expected_answer": "90 calendar days for senior managers (60 for individual contributors), unless the signed employment agreement states otherwise.",
+      "relevant_chunks": [
+        {
+          "source": "HR/employee_exit_process.txt",
+          "document_id": "bcfe4866a6376da2b8fa27a39baa3787eb25edf61278b7be3625b30b8d964e3c",
+          "chunk_id": 0,
+          "access_level": "hr"
+        }
+      ],
+      "evaluation_role": "hr"
+    },
+    {
+      "query_id": "HR_006",
+      "department": "HR",
+      "query": "How long is the standard probation period, and how far can it be extended before the Head of HR has to sign off?",
+      "expected_answer": "Probation is normally six months; an extension should not exceed three months without Head of HR approval (extension also needs HR approval, a written reason and a revised review date).",
+      "relevant_chunks": [
+        {
+          "source": "HR/probation_review_process.txt",
+          "document_id": "f2878003d4b37439016a23c5d5d5af2f9c71eefd3e8a33dfd3025d81a0121f5b",
+          "chunk_id": 0,
+          "access_level": "hr"
+        },
+        {
+          "source": "HR/probation_review_process.txt",
+          "document_id": "f2878003d4b37439016a23c5d5d5af2f9c71eefd3e8a33dfd3025d81a0121f5b",
+          "chunk_id": 2,
+          "access_level": "hr"
+        }
+      ],
+      "evaluation_role": "hr"
+    },
+    {
+      "query_id": "HR_007",
+      "department": "HR",
+      "query": "How many days a week am I allowed to work from home?",
+      "expected_answer": "Eligible teams may work remotely up to two days per week with manager agreement; some duties may require on-site attendance.",
+      "relevant_chunks": [
+        {
+          "source": "HR/remote_work_guidelines.txt",
+          "document_id": "4bade9d739d36c583fc986f94be388c249c09af3181480d1600678b2ac8dda76",
+          "chunk_id": 0,
+          "access_level": "hr"
+        }
+      ],
+      "evaluation_role": "hr"
+    },
+    {
+      "query_id": "FIN_001",
+      "department": "Finance",
+      "query": "How did September recognized revenue compare with the plan?",
+      "expected_answer": "Recognized revenue was INR 312 lakh against a plan of INR 300 lakh, a positive variance of 4.0%.",
+      "relevant_chunks": [
+        {
+          "source": "Finance/monthly_report.txt",
+          "document_id": "45fc095a6f3eb5e2d71d3346508f06aeaa497b2bf73c90179ad9abea39781044",
+          "chunk_id": 0,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "FIN_002",
+      "department": "Finance",
+      "query": "By how much did actual operating spend come in under the approved Q2 budget, and what caused it?",
+      "expected_answer": "Actual spend was INR 452 lakh vs an approved INR 480 lakh budget, an underspend of INR 28 lakh (5.8%), mainly from delayed hiring and deferred office refurbishment.",
+      "relevant_chunks": [
+        {
+          "source": "Finance/quarterly_budget_summary.txt",
+          "document_id": "2c987081f2a5f8f5d7f76c07d6a43ed500c19e0f2e0022880f820c3e22bcd3ff",
+          "chunk_id": 1,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "FIN_003",
+      "department": "Finance",
+      "query": "Who has to approve a domestic business trip that I estimate will cost INR 30,000?",
+      "expected_answer": "Domestic travel estimated at INR 25,000 or more requires department-head approval.",
+      "relevant_chunks": [
+        {
+          "source": "Finance/travel_expense_policy.txt",
+          "document_id": "145614124bcf997ce9e173b6c029a6ced3339019fcbb28ccf06f7ca917a61d65",
+          "chunk_id": 1,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "FIN_004",
+      "department": "Finance",
+      "query": "What's the daily meal allowance when I travel within India for work?",
+      "expected_answer": "Actual meal expenses are reimbursed up to INR 1,200 per travel day for domestic travel; alcohol is not reimbursable.",
+      "relevant_chunks": [
+        {
+          "source": "Finance/travel_expense_policy.txt",
+          "document_id": "145614124bcf997ce9e173b6c029a6ced3339019fcbb28ccf06f7ca917a61d65",
+          "chunk_id": 3,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "FIN_005",
+      "department": "Finance",
+      "query": "At what point does a budget owner need to write up an explanation for a variance?",
+      "expected_answer": "A budget variance above 10% or INR 10 lakh, whichever threshold is reached first, requires a written explanation from the budget owner.",
+      "relevant_chunks": [
+        {
+          "source": "Finance/quarterly_budget_summary.txt",
+          "document_id": "2c987081f2a5f8f5d7f76c07d6a43ed500c19e0f2e0022880f820c3e22bcd3ff",
+          "chunk_id": 4,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "FIN_006",
+      "department": "Finance",
+      "query": "Who needs to sign off if we want to pay a vendor an advance of INR 8 lakh?",
+      "expected_answer": "Vendor advances need a signed contract, milestone schedule and Finance Controller approval; an advance above INR 5 lakh additionally requires CFO approval.",
+      "relevant_chunks": [
+        {
+          "source": "Finance/vendor_payment_terms.txt",
+          "document_id": "b0472a6308adf0e2e30799a03f5acec33ef82a1fb3a6b9ae73f821b9e9ad4269",
+          "chunk_id": 2,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "FIN_007",
+      "department": "Finance",
+      "query": "What's the cut-off date each month for my expense claim to make the next reimbursement payout?",
+      "expected_answer": "Approved claims received by the 20th of a month are targeted for payment in the next monthly reimbursement cycle; claims approved after the 20th move to the following cycle.",
+      "relevant_chunks": [
+        {
+          "source": "Finance/reimbursement_procedure.txt",
+          "document_id": "11b2adaa3150f7803a29c4faf13ddbdcbc64127b8889ccf97c8556039608f393",
+          "chunk_id": 2,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "SAL_001",
+      "department": "Sales",
+      "query": "Who needs to approve a 15% discount on a new subscription deal?",
+      "expected_answer": "A discount greater than 10% and up to 20% requires approval from the Regional Sales Director.",
+      "relevant_chunks": [
+        {
+          "source": "Sales/customer_discount_policy.txt",
+          "document_id": "7bdd6b860a458f8212c24bb3a719e162e7db3f18aee20c8ea18fef0737ef30c7",
+          "chunk_id": 1,
+          "access_level": "public"
+        },
+        {
+          "source": "Sales/sales_playbook.txt",
+          "document_id": "0f3057f69c3f3f9a1b99cb6a82d6a09042b5aeb01d66d6bcc27ec652957e7b61",
+          "chunk_id": 2,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "SAL_002",
+      "department": "Sales",
+      "query": "What was the size of the qualified Q4 pipeline at the end of September, and how much of it was in commit?",
+      "expected_answer": "Qualified Q4 pipeline was INR 1,180 lakh at month end; commit opportunities totalled INR 310 lakh (best-case INR 420 lakh).",
+      "relevant_chunks": [
+        {
+          "source": "Sales/monthly_report.txt",
+          "document_id": "a50dcfeb4de38de6212a48804a6dccde5ee6cdb2da8b92a80a330a0db0fc8856",
+          "chunk_id": 1,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "SAL_003",
+      "department": "Sales",
+      "query": "What is the South region's yearly sales target for FY2026?",
+      "expected_answer": "The South region's annual target is INR 1,450 lakh.",
+      "relevant_chunks": [
+        {
+          "source": "Sales/regional_sales_targets.txt",
+          "document_id": "abd5cfea347231cdad363e1b5cde575bdc70e7898325e206354501cd3c9e960d",
+          "chunk_id": 0,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "SAL_004",
+      "department": "Sales",
+      "query": "Under what circumstances does a regional team have to submit a recovery plan, and how quickly?",
+      "expected_answer": "A region below 85% of its quarterly bookings target must submit a recovery plan within 10 working days.",
+      "relevant_chunks": [
+        {
+          "source": "Sales/regional_sales_targets.txt",
+          "document_id": "abd5cfea347231cdad363e1b5cde575bdc70e7898325e206354501cd3c9e960d",
+          "chunk_id": 1,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "SAL_005",
+      "department": "Sales",
+      "query": "How long can an opportunity sit with no customer contact before it gets flagged in the weekly review?",
+      "expected_answer": "Opportunities without customer activity for 30 days are flagged for review.",
+      "relevant_chunks": [
+        {
+          "source": "Sales/pipeline_review_process.txt",
+          "document_id": "d0012a6d9865ec7f4e9f341993b829849882f11a248bd28e37541546f4d3bab8",
+          "chunk_id": 1,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "SAL_006",
+      "department": "Sales",
+      "query": "What does a deal need before I can put it in the Commit forecast category?",
+      "expected_answer": "Commit requires a customer-validated close plan/date, a confirmed decision process and no unresolved critical blocker; verbal enthusiasm alone is not enough.",
+      "relevant_chunks": [
+        {
+          "source": "Sales/pipeline_review_process.txt",
+          "document_id": "d0012a6d9865ec7f4e9f341993b829849882f11a248bd28e37541546f4d3bab8",
+          "chunk_id": 2,
+          "access_level": "public"
+        },
+        {
+          "source": "Sales/sales_playbook.txt",
+          "document_id": "0f3057f69c3f3f9a1b99cb6a82d6a09042b5aeb01d66d6bcc27ec652957e7b61",
+          "chunk_id": 2,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "SAL_007",
+      "department": "Sales",
+      "query": "How soon after a contract is signed do I need to complete the customer handoff record?",
+      "expected_answer": "The account executive completes the customer handoff record within two working days after signature.",
+      "relevant_chunks": [
+        {
+          "source": "Sales/sales_playbook.txt",
+          "document_id": "0f3057f69c3f3f9a1b99cb6a82d6a09042b5aeb01d66d6bcc27ec652957e7b61",
+          "chunk_id": 3,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "OPS_001",
+      "department": "Operations",
+      "query": "What delivery-time targets do we commit to for metro and non-metro destinations?",
+      "expected_answer": "Metro: 95% of standard shipments within two business days after dispatch. Non-metro: 90% within five business days. These are monthly targets, not per-shipment guarantees.",
+      "relevant_chunks": [
+        {
+          "source": "Operations/delivery_sla.txt",
+          "document_id": "ccdd0437cac45ea98dcb83d95c554d457c8203d57ee734d48e2df273c64dcbdf",
+          "chunk_id": 0,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "OPS_002",
+      "department": "Operations",
+      "query": "At what moment does the delivery SLA timer begin counting for a shipment?",
+      "expected_answer": "The delivery clock starts when the carrier scans the shipment as picked up.",
+      "relevant_chunks": [
+        {
+          "source": "Operations/delivery_sla.txt",
+          "document_id": "ccdd0437cac45ea98dcb83d95c554d457c8203d57ee734d48e2df273c64dcbdf",
+          "chunk_id": 1,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "OPS_003",
+      "department": "Operations",
+      "query": "When does a stock count discrepancy have to go to a supervisor for review?",
+      "expected_answer": "A quantity variance above 2 units or INR 10,000 in value, whichever is lower, requires supervisor review.",
+      "relevant_chunks": [
+        {
+          "source": "Operations/inventory_control_policy.txt",
+          "document_id": "c99e38ea967740b0b16854bf92cb8b4af49c08082aa8337bed2ed79352463f80",
+          "chunk_id": 1,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "OPS_004",
+      "department": "Operations",
+      "query": "How many quotes do I have to collect to buy something costing INR 3 lakh?",
+      "expected_answer": "Purchases from INR 50,000 to INR 5 lakh require at least two comparable quotations.",
+      "relevant_chunks": [
+        {
+          "source": "Operations/procurement_procedure.txt",
+          "document_id": "7dce67fee90b7227cbb291199062114a9b0c5911f16bf43d7f4bacbd1b30e110",
+          "chunk_id": 1,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "OPS_005",
+      "department": "Operations",
+      "query": "What is the initial response time target for a critical company-wide outage ticket?",
+      "expected_answer": "P1 Critical incidents have an initial response target of 30 minutes.",
+      "relevant_chunks": [
+        {
+          "source": "Operations/service_level_policy.txt",
+          "document_id": "b86be2d02b9acddcbca64c6648e730cc8e9d2f71d6f8f6e7138b996e320ef315",
+          "chunk_id": 1,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "OPS_006",
+      "department": "Operations",
+      "query": "How quickly must chilled or temperature-sensitive goods be moved to their storage zone after we accept them?",
+      "expected_answer": "Temperature-controlled items must be moved to the assigned zone within 20 minutes of acceptance.",
+      "relevant_chunks": [
+        {
+          "source": "Operations/warehouse_sop.txt",
+          "document_id": "e47f3fd49c78dbf71d40a3b44f95bedf9bf267713f43692ab6c615b96fdaa0b4",
+          "chunk_id": 1,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "OPS_007",
+      "department": "Operations",
+      "query": "How frequently are inventory items cycle counted for each stock class?",
+      "expected_answer": "Cycle counts are weekly for A-class items, monthly for B-class and quarterly for C-class.",
+      "relevant_chunks": [
+        {
+          "source": "Operations/inventory_control_policy.txt",
+          "document_id": "c99e38ea967740b0b16854bf92cb8b4af49c08082aa8337bed2ed79352463f80",
+          "chunk_id": 0,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "XDOC_001",
+      "department": "Cross-document",
+      "query": "For September, how did signed bookings perform against target compared with recognized revenue against plan?",
+      "expected_answer": "Sales: September signed bookings were INR 286 lakh vs a target of INR 270 lakh (105.9%). Finance: recognized revenue was INR 312 lakh vs a plan of INR 300 lakh (+4.0%). Bookings and recognized revenue are different measures.",
+      "relevant_chunks": [
+        {
+          "source": "Sales/monthly_report.txt",
+          "document_id": "a50dcfeb4de38de6212a48804a6dccde5ee6cdb2da8b92a80a330a0db0fc8856",
+          "chunk_id": 0,
+          "access_level": "public"
+        },
+        {
+          "source": "Finance/monthly_report.txt",
+          "document_id": "45fc095a6f3eb5e2d71d3346508f06aeaa497b2bf73c90179ad9abea39781044",
+          "chunk_id": 0,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    },
+    {
+      "query_id": "XDOC_002",
+      "department": "Cross-document",
+      "query": "Once goods from a new supplier have been received, what does Accounts Payable check before paying, and what is the normal payment term?",
+      "expected_answer": "Accounts Payable matches the purchase order, receipt and invoice. The standard term for approved domestic vendors is 30 calendar days from receipt of a valid invoice and completion of goods/service acceptance.",
+      "relevant_chunks": [
+        {
+          "source": "Operations/procurement_procedure.txt",
+          "document_id": "7dce67fee90b7227cbb291199062114a9b0c5911f16bf43d7f4bacbd1b30e110",
+          "chunk_id": 3,
+          "access_level": "public"
+        },
+        {
+          "source": "Finance/vendor_payment_terms.txt",
+          "document_id": "b0472a6308adf0e2e30799a03f5acec33ef82a1fb3a6b9ae73f821b9e9ad4269",
+          "chunk_id": 0,
+          "access_level": "public"
+        }
+      ],
+      "evaluation_role": "public"
+    }
+  ]
+}
