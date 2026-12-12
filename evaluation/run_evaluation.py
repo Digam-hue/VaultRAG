@@ -10,9 +10,7 @@ from app.api.routers.retrieval import get_retrieval_service
 from app.security.permissions import get_allowed_access_levels
 
 from evaluation.evaluator import EvaluationRunner
-from evaluation.local_retrieval import (
-    LocalEvaluationRetrievalService,
-)
+import os
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -202,7 +200,9 @@ def main() -> None:
             encoding="utf-8",
         ) as file:
             chunks = json.load(file)
-
+        from evaluation.local_retrieval import (
+        LocalEvaluationRetrievalService,
+            )
         retrieval_service = LocalEvaluationRetrievalService(
                 chunks=chunks,
                 batch_size=8,
@@ -225,7 +225,20 @@ def main() -> None:
         dataset=dataset,
         top_k=args.top_k,
     )
+    embedding_models = {
+    "local": "sentence-transformers/all-MiniLM-L6-v2",
+    "voyage": os.getenv(
+        "VOYAGE_EMBEDDING_MODEL",
+        "voyage-4-lite",
+    ),
+    }
 
+    results["run_config"] = {
+    "embedding_provider": args.embedding_provider,
+    "embedding_model": embedding_models[args.embedding_provider],
+    "top_k": args.top_k,
+    }
+    
     timestamp = datetime.now(timezone.utc).strftime(
         "%Y%m%d_%H%M%S"
     )
