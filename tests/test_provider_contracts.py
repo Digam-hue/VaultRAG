@@ -100,6 +100,9 @@ def test_voyage_returns_document_embeddings(monkeypatch):
     monkeypatch.setenv("VOYAGE_API_KEY", "test-key")
 
     class FakeResponse:
+        status_code = 200
+        headers = {}
+
         def raise_for_status(self):
             pass
 
@@ -133,10 +136,11 @@ def test_voyage_returns_query_embedding(monkeypatch):
     monkeypatch.setenv("VOYAGE_API_KEY", "test-key")
 
     class FakeResponse:
+        status_code = 200
+        headers = {}
+
         def raise_for_status(self):
             pass
-        
-        
 
         def json(self):
             return {
@@ -181,6 +185,9 @@ def test_voyage_rejects_invalid_embedding_count(monkeypatch):
     monkeypatch.setenv("VOYAGE_API_KEY", "test-key")
 
     class FakeResponse:
+        status_code = 200
+        headers = {}
+
         def raise_for_status(self):
             pass
 
@@ -204,14 +211,19 @@ def test_voyage_rejects_inconsistent_dimensions(monkeypatch):
     monkeypatch.setenv("VOYAGE_API_KEY", "test-key")
 
     class FakeResponse:
-        def __init__(self, data, status_code=200):
-            self.status_code = status_code
-            self._data = data
+        status_code = 200
+        headers = {}
+
         def raise_for_status(self):
             pass
 
         def json(self):
-            self._data
+            return {
+                "data": [
+                    {"index": 0, "embedding": [0.1, 0.2]},
+                    {"index": 1, "embedding": [0.3, 0.4, 0.5]},
+                ]
+            }
 
     monkeypatch.setattr(
         "app.embeddings.voyage_provider.httpx.post",
