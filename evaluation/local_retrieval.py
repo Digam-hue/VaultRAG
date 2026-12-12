@@ -3,9 +3,7 @@ from collections.abc import Sequence
 
 import numpy as np
 
-from app.embeddings.local_sentence_transformer import (
-    LocalSentenceTransformerProvider,
-)
+
 from app.services.bm25_service import BM25Service
 from app.services.rrf_service import RRFService
 
@@ -26,7 +24,8 @@ class LocalEvaluationRetrievalService:
 
         if not chunks:
             raise ValueError("No indexed chunks provided")
-
+        from app.embeddings.local_sentence_transformer import (
+            LocalSentenceTransformerProvider,)
         self.provider = LocalSentenceTransformerProvider(
             batch_size=batch_size,
         )
