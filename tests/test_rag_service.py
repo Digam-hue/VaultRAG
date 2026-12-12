@@ -20,38 +20,39 @@ class FakeRetrievalService:
         self.received_access_levels = allowed_access_levels
 
         return {
-            # "vector_results": [
-            #     {
-            #         "page_content": "Employees receive 30 days of annual leave.",
-            #         "metadata": {
-            #             "source": "leave_policy.txt",
-            #             "document_id": "doc-1",
-            #             "chunk_id": 0,
-            #         },
-            #         "distance": 0.1,
-            #     }
-            # ],
-            # "bm25_results": [
-            #     {
-            #         "page_content": "Employees receive 30 days of annual leave.",
-            #         "metadata": {
-            #             "source": "leave_policy.txt",
-            #             "document_id": "doc-1",
-            #             "chunk_id": 0,
-            #         },
-            #         "score": 2.5,
-            #     },
-            #     {
-            #         "page_content": "Employees can submit leave requests through the portal.",
-            #         "metadata": {
-            #             "source": "leave_policy.txt",
-            #             "document_id": "doc-1",
-            #             "chunk_id": 1,
-            #         },
-            #         "score": 1.5,
-            #     },
-            # ],
-            "fused_results": [
+            "vector_results": [
+                {
+                    "page_content": "Employees receive 30 days of annual leave.",
+                    "metadata": {
+                        "source": "leave_policy.txt",
+                        "document_id": "doc-1",
+                        "chunk_id": 0,
+                    },
+                    "distance": 0.1,
+                }
+            ],
+            "bm25_results": [
+                {
+                    "page_content": "Employees receive 30 days of annual leave.",
+                    "metadata": {
+                        "source": "leave_policy.txt",
+                        "document_id": "doc-1",
+                        "chunk_id": 0,
+                    },
+                    "score": 2.5,
+                },
+                {
+                    "page_content": "Employees can submit leave requests through the portal.",
+                    "metadata": {
+                        "source": "leave_policy.txt",
+                        "document_id": "doc-1",
+                        "chunk_id": 1,
+                    },
+                    "score": 1.5,
+                },
+            ],
+            
+"fused_results": [
     {
         "page_content": "Employees receive 30 days of annual leave.",
         "metadata": {
@@ -69,8 +70,25 @@ class FakeRetrievalService:
             "vector_distance": 0.1,
             "bm25_score": 2.5,
         },
-    }
+    },
+    {
+        "page_content": "Employees can submit leave requests through the portal.",
+        "metadata": {
+            "source": "leave_policy.txt",
+            "document_id": "doc-1",
+            "chunk_id": 1,
+        },
+        "rrf_score": 0.016,
+        "retrieval_methods": ["bm25"],
+        "retrieval_ranks": {
+            "bm25": 2,
+        },
+        "retrieval_scores": {
+            "bm25_score": 1.5,
+        },
+    },
 ],
+
             
         }
 
@@ -136,9 +154,10 @@ def test_rag_combines_vector_and_bm25_results_without_duplicates():
     assert len(sources) == 2
 
     assert sources[0]["retrieval_methods"] == ["vector", "bm25"]
-    assert sources[0]["distance"] == 0.1
-    assert sources[0]["score"] == 2.5
+    assert sources[0]["retrieval_scores"]["vector_distance"] == 0.1
+    assert sources[0]["retrieval_scores"]["bm25_score"] == 2.5
 
+    assert sources[1]["retrieval_scores"]["bm25_score"] == 1.5
     assert sources[1]["retrieval_methods"] == ["bm25"]
 
     assert result["retrieval_counts"] == {
@@ -273,7 +292,7 @@ def test_rag_passes_fused_results_to_generation():
     question, documents = generation_service.requests[0]
 
     assert question == "How many annual leave days are provided?"
-    assert len(documents) == 1
+    assert len(documents) == 2
 
     assert documents[0]["rrf_score"] == 0.032
     assert documents[0]["retrieval_methods"] == ["vector", "bm25"]
