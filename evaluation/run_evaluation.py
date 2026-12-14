@@ -290,7 +290,10 @@ from app.security.permissions import get_allowed_access_levels
 
 from app.services.reranking_service import RerankingService
 from evaluation.evaluator import EvaluationRunner
-from evaluation.local_reranker import LocalCrossEncoderReranker
+
+# from evaluation.local_reranker import LocalCrossEncoderReranker
+from evaluation.local_reranker import create_local_reranker
+
 from evaluation.local_retrieval import LocalEvaluationRetrievalService
 
 
@@ -467,7 +470,7 @@ def main() -> None:
     parser.add_argument(
         "--candidate-k",
         type=int,
-        default=20,
+        default=10,
     )
 
     parser.add_argument(
@@ -480,6 +483,12 @@ def main() -> None:
         "--reranker-batch-size",
         type=int,
         default=8,
+    )
+    parser.add_argument(
+        "--reranker",
+        choices=["flashrank", "tinybert", "minilm-l6"],
+        default="flashrank",
+        help="Local reranker implementation to benchmark.",
     )
 
     args = parser.parse_args()
@@ -508,10 +517,21 @@ def main() -> None:
     with args.chunks.open("r", encoding="utf-8") as file:
         chunks = json.load(file)
 
-    print("Loading local cross-encoder...")
+    # print("Loading local cross-encoder...")
 
-    local_reranker = LocalCrossEncoderReranker(
-        model_name=DEFAULT_RERANKER_MODEL,
+    # local_reranker = LocalCrossEncoderReranker(
+    #     model_name=DEFAULT_RERANKER_MODEL,
+    #     batch_size=args.reranker_batch_size,
+    # )
+
+    # reranking_service = RerankingService(
+    #     provider=local_reranker,
+    # )
+
+    print(f"Loading reranker: {args.reranker}")
+
+    local_reranker = create_local_reranker(
+        provider=args.reranker,
         batch_size=args.reranker_batch_size,
     )
 
@@ -546,9 +566,24 @@ def main() -> None:
         top_k=args.top_k,
     )
 
+    # results["run_config"] = {
+    #     "embedding_model": DEFAULT_EMBEDDING_MODEL,
+    #     "reranker_model": DEFAULT_RERANKER_MODEL,
+    #     "candidate_k": args.candidate_k,
+    #     "top_k": args.top_k,
+    #     "device": "cpu",
+    #     "external_api_calls": False,
+    # }
+    reranker_models = {
+    "flashrank": "ms-marco-TinyBERT-L-2-v2 (FlashRank ONNX)",
+    "tinybert": "cross-encoder/ms-marco-TinyBERT-L-2-v2 (PyTorch)",
+    "minilm-l6": "cross-encoder/ms-marco-MiniLM-L-6-v2 (PyTorch)",
+    }
+
     results["run_config"] = {
         "embedding_model": DEFAULT_EMBEDDING_MODEL,
-        "reranker_model": DEFAULT_RERANKER_MODEL,
+        "reranker": args.reranker,
+        "reranker_model": reranker_models[args.reranker],
         "candidate_k": args.candidate_k,
         "top_k": args.top_k,
         "device": "cpu",
