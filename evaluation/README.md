@@ -1,4 +1,4 @@
-# VaultRAG Retrieval Evaluation
+<!-- # VaultRAG Retrieval Evaluation
 
 This module evaluates retrieval quality against a manually validated gold-standard dataset.
 
@@ -88,4 +88,84 @@ Each run produces:
 
 - The current gold dataset contains 30 queries.
 - The evaluation corpus contains 20 synthetic TXT documents.
-- Results should not be treated as production performance guarantees.
+- Results should not be treated as production performance guarantees. -->
+
+
+# VaultRAG Retrieval Evaluation
+
+Evaluation uses local models and does not consume Voyage API requests.
+
+## Models
+
+- Embeddings: sentence-transformers/all-MiniLM-L6-v2
+- Reranker: cross-encoder/ms-marco-MiniLM-L-6-v2
+- Device: CPU
+
+## Retrieval pipeline
+
+1. Local document embeddings.
+2. Vector similarity retrieval.
+3. BM25 keyword retrieval.
+4. Reciprocal Rank Fusion.
+5. Local cross-encoder reranking.
+
+## Comparison methods
+
+- Vector
+- BM25
+- Hybrid (RRF before reranking)
+- Hybrid + Reranking
+
+Both hybrid methods use the same RRF candidate pool.
+
+## Metrics
+
+- Recall@K
+- Precision@K
+- Hit Rate@K
+- MRR@K
+- End-to-end latency
+- Reranking latency
+- Permission leakage checks
+
+## Install evaluation dependencies
+
+```bash
+pip install -r requirements-evaluation-local.txt
+```
+
+## Run evaluation
+
+```bash
+python -m evaluation.run_evaluation \
+    --top-k 10 \
+    --candidate-k 20
+```
+
+## Run tests
+
+```bash
+pytest tests/test_local_reranker.py -v
+pytest tests/test_evaluation_metrics.py -v
+pytest tests/test_evaluator.py -v
+pytest -q
+```
+
+## Output
+
+Generated JSON and Markdown reports are saved under:
+
+`evaluation/reports/`
+
+## Security
+
+- ACL filtering is applied before vector and keyword ranking.
+- Permission leakage causes evaluation to fail.
+- Reranking only reorders authorized candidates.
+
+## Limitations
+
+- 30 gold evaluation queries.
+- 20 synthetic TXT documents.
+- Local CPU model performance may differ from hosted reranking providers.
+- Retrieval metrics do not evaluate generated answer quality.
