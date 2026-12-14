@@ -8,6 +8,8 @@ from app.vectorstore.base import VectorStore
 
 from app.services.reranking_service import RerankingService
 
+import time
+
 class RetrievalService:
     """Retrieve and combine relevant chunks using hybrid search."""
 
@@ -79,11 +81,11 @@ class RetrievalService:
         )
 
     def hybrid_search(
-        self,
-        question: str,
-        top_k: int = 5,
-        allowed_access_levels: Sequence[str] | None = None,
-    ) -> dict:
+    self,
+    question: str,
+    top_k: int = 5,
+    allowed_access_levels: Sequence[str] | None = None,
+) -> dict:
         """Run hybrid retrieval, RRF fusion and optional reranking."""
 
         if not question.strip():
@@ -92,7 +94,7 @@ class RetrievalService:
         if top_k <= 0:
             raise ValueError("top_k must be greater than zero")
 
-        # Retrieve more candidates only when reranking is enabled.
+        # Reranking needs a larger candidate pool.
         candidate_k = (
             max(top_k, self.rerank_candidate_k)
             if self.reranking_service
@@ -111,6 +113,7 @@ class RetrievalService:
             allowed_access_levels=allowed_access_levels,
         )
 
+        # RRF ranking BEFORE reranking.
         candidate_results = self.rrf_service.fuse(
             result_lists={
                 "vector": vector_results,
@@ -119,12 +122,22 @@ class RetrievalService:
             top_k=candidate_k,
         )
 
+        rerank_latency_ms = 0.0
+
         if self.reranking_service:
+            start_time = time.perf_counter()
+
+            # Ranking AFTER reranking.
             fused_results = self.reranking_service.rerank(
                 question=question,
                 documents=candidate_results,
                 top_k=top_k,
             )
+
+            rerank_latency_ms = (
+                time.perf_counter() - start_time
+            ) * 1000
+
         else:
             fused_results = candidate_results[:top_k]
 
@@ -134,4 +147,5 @@ class RetrievalService:
             "candidate_results": candidate_results,
             "fused_results": fused_results,
             "reranked": self.reranking_service is not None,
+            "rerank_latency_ms": rerank_latency_ms,
         }
