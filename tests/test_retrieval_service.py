@@ -211,3 +211,71 @@ def test_hybrid_search_returns_rrf_fused_results():
         "rrf_score" in document
         for document in results["fused_results"]
     )
+
+def test_hybrid_search_preserves_candidates_and_reranked_results():
+    class FakeReranker:
+        def __init__(self):
+            self.received_documents = None
+
+        def rerank(self, question, documents, top_k=5):
+            self.received_documents = documents
+
+            # Return the last candidate first to simulate changed ranking.
+            if not documents:
+                return []
+
+            selected = dict(documents[-1])
+            selected["metadata"] = dict(selected["metadata"])
+            selected["rerank_score"] = 0.95
+            selected["rerank_rank"] = 1
+
+            return [selected]
+
+    embedding_service = FakeEmbeddingService()
+    vector_store = FakeVectorStore()
+
+    vector_store.get_documents = lambda allowed_access_levels=None: [
+        {
+            "page_content": "Annual leave is 18 days.",
+            "metadata": {
+                "source": "HR/leave.txt",
+                "document_id": "doc-1",
+                "chunk_id": "0",
+                "access_level": "public",
+            },
+        },
+        {
+            "page_content": "Employees request leave through the portal.",
+            "metadata": {
+                "source": "HR/process.txt",
+                "document_id": "doc-2",
+                "chunk_id": "0",
+                "access_level": "public",
+            },
+        },
+    ]
+
+    reranker = FakeReranker()
+
+    service = RetrievalService(
+        embedding_service=embedding_service,
+        vector_store=vector_store,
+        reranking_service=reranker,
+        rerank_candidate_k=20,
+    )
+
+    results = service.hybrid_search(
+        question="annual leave",
+        top_k=5,
+        allowed_access_levels=["public"],
+    )
+
+    assert results["reranked"] is True
+    assert len(results["candidate_results"]) >= 1
+    assert len(results["fused_results"]) == 1
+
+    assert reranker.received_documents == results["candidate_results"]
+
+    assert "rerank_score" in results["fused_results"][0]
+    assert "rerank_rank" in results["fused_results"][0]
+    assert results["rerank_latency_ms"] >= 0
