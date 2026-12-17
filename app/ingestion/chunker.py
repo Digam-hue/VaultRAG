@@ -173,3 +173,36 @@ def chunk_text(
     )
 
     return [chunk for chunk in chunks if chunk]
+
+
+
+def chunk_sections(
+    sections,
+    chunk_size: int,
+    overlap: int,
+) -> list[tuple[str, dict]]:
+    """
+    Chunk each extracted section independently.
+
+    Every output chunk inherits the metadata of its source section.
+    Chunks never cross page, slide, paragraph or table-row boundaries.
+    """
+
+    chunked_sections = []
+
+    for section in sections:
+        chunks = chunk_text(
+            text=section.text,
+            chunk_size=chunk_size,
+            overlap=overlap,
+        )
+
+        for chunk in chunks:
+            chunked_sections.append(
+                (
+                    chunk,
+                    section.metadata.copy(),
+                )
+            )
+
+    return chunked_sections
