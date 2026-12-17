@@ -89,7 +89,7 @@ def test_reject_empty_document(tmp_path):
 
     service = IngestionService(documents_dir=documents_dir)
 
-    with pytest.raises(ValueError, match="empty"):
+    with pytest.raises(ValueError, match="Document contains no extractable text"):
         service.ingest_file(source)
 
 

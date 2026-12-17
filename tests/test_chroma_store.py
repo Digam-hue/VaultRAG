@@ -307,3 +307,57 @@ def test_source_lookup_rejects_traversal(tmp_path):
 
     with pytest.raises(ValueError):
         store.get_document_id_by_source("../../.env")
+from app.ingestion.models import Document
+
+def test_chroma_preserves_source_location_metadata(tmp_path: Path):
+    store = ChromaVectorStore(
+        persist_directory=tmp_path,
+        collection_name="metadata_preservation_test",
+    )
+
+    document = Document(
+        page_content="Annual leave is 18 days.",
+        metadata={
+            "source": "HR/policy.pdf",
+            "document_id": "pdf-doc-1",
+            "content_hash": "hash-123",
+            "file_type": "pdf",
+            "chunk_id": 0,
+            "chunk_count": 1,
+            "access_level": "hr",
+            "page_number": 4,
+            "section_index": 3,
+            "content_type": "page_text",
+        },
+    )
+
+    store.add_documents(
+        documents=[document],
+        embeddings=[[0.1, 0.2, 0.3]],
+    )
+
+    result = store.collection.get(
+        where={"document_id": "pdf-doc-1"},
+        include=["documents", "metadatas"],
+    )
+
+    assert len(result["metadatas"]) == 1
+
+    metadata = result["metadatas"][0]
+
+    # Standardized document metadata
+    assert metadata["source"] == "HR/policy.pdf"
+    assert metadata["document_id"] == "pdf-doc-1"
+    assert metadata["content_hash"] == "hash-123"
+    assert metadata["file_type"] == "pdf"
+    assert metadata["chunk_id"] == 0
+    assert metadata["chunk_count"] == 1
+    assert metadata["access_level"] == "hr"
+
+    # Source-location metadata
+    assert metadata["page_number"] == 4
+    assert metadata["section_index"] == 3
+    assert metadata["content_type"] == "page_text"
+
+    # Original content must also be preserved
+    assert result["documents"][0] == "Annual leave is 18 days."
