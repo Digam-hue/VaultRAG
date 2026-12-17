@@ -141,3 +141,97 @@ def test_unicode_text_is_supported():
 
     assert chunks
     assert all(len(chunk) <= 30 for chunk in chunks)
+
+from app.ingestion.models import ExtractedSection
+from app.ingestion.chunker import chunk_sections
+
+
+def test_chunk_sections_preserves_pdf_page_metadata():
+    sections = [
+        ExtractedSection(
+            text="Annual leave policy. " * 10,
+            metadata={
+                "page_number": 1,
+                "content_type": "page_text",
+                "section_index": 0,
+            },
+        ),
+        ExtractedSection(
+            text="Sick leave policy. " * 10,
+            metadata={
+                "page_number": 2,
+                "content_type": "page_text",
+                "section_index": 1,
+            },
+        ),
+    ]
+
+    chunks = chunk_sections(
+        sections=sections,
+        chunk_size=50,
+        overlap=10,
+    )
+
+    assert chunks
+
+    for text, metadata in chunks:
+        assert text
+        assert metadata["page_number"] in {1, 2}
+
+    page_numbers = {
+        metadata["page_number"]
+        for _, metadata in chunks
+    }
+
+    assert page_numbers == {1, 2}
+
+
+def test_chunk_sections_does_not_mix_source_pages():
+    sections = [
+        ExtractedSection(
+            text="PAGE_ONE_CONTENT " * 5,
+            metadata={"page_number": 1},
+        ),
+        ExtractedSection(
+            text="PAGE_TWO_CONTENT " * 5,
+            metadata={"page_number": 2},
+        ),
+    ]
+
+    chunks = chunk_sections(
+        sections=sections,
+        chunk_size=100,
+        overlap=10,
+    )
+
+    for text, metadata in chunks:
+        if "PAGE_ONE_CONTENT" in text:
+            assert metadata["page_number"] == 1
+
+        if "PAGE_TWO_CONTENT" in text:
+            assert metadata["page_number"] == 2
+
+
+def test_chunk_sections_preserves_slide_metadata():
+    sections = [
+        ExtractedSection(
+            text="Revenue target information. " * 10,
+            metadata={
+                "slide_number": 3,
+                "content_type": "slide_text",
+            },
+        )
+    ]
+
+    chunks = chunk_sections(
+        sections=sections,
+        chunk_size=60,
+        overlap=10,
+    )
+
+    assert chunks
+
+    assert all(
+        metadata["slide_number"] == 3
+        for _, metadata in chunks
+    )
