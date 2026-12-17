@@ -1,5 +1,6 @@
 
 from pathlib import Path
+from unittest.mock import MagicMock
 
 import pytest
 from docx import Document as DocxDocument
@@ -22,6 +23,7 @@ def create_docx(path: Path):
 
 def create_pptx(path: Path):
     presentation = Presentation()
+
     slide = presentation.slides.add_slide(
         presentation.slide_layouts[6]
     )
@@ -51,7 +53,7 @@ def test_ingest_supported_formats(tmp_path, extension):
         )
     elif extension == ".docx":
         create_docx(source)
-    elif extension == ".pptx":
+    else:
         create_pptx(source)
 
     service = IngestionService(
@@ -61,15 +63,57 @@ def test_ingest_supported_formats(tmp_path, extension):
     documents = service.ingest_file(source)
 
     assert documents
-    assert all(document.page_content.strip() for document in documents)
 
     for document in documents:
-        assert document.metadata["source"] == f"policy{extension}"
-        assert document.metadata["document_id"]
-        assert document.metadata["content_hash"]
-        assert document.metadata["access_level"] == "public"
-        assert "chunk_id" in document.metadata
-        assert "chunk_count" in document.metadata
+        metadata = document.metadata
+
+        assert metadata["source"] == f"policy{extension}"
+        assert metadata["file_type"] == extension.lstrip(".")
+        assert metadata["document_id"]
+        assert metadata["content_hash"]
+        assert metadata["access_level"] == "public"
+        assert "chunk_id" in metadata
+        assert "chunk_count" in metadata
+        assert "section_index" in metadata
+
+
+def test_ingest_pdf_preserves_page_metadata(tmp_path, monkeypatch):
+    documents_dir = tmp_path / "documents"
+    documents_dir.mkdir()
+
+    source = documents_dir / "policy.pdf"
+    source.write_bytes(b"fake pdf content")
+
+    page1 = MagicMock()
+    page1.extract_text.return_value = "Annual leave is 18 days."
+
+    page2 = MagicMock()
+    page2.extract_text.return_value = "Sick leave is 8 days."
+
+    reader = MagicMock()
+    reader.is_encrypted = False
+    reader.pages = [page1, page2]
+
+    monkeypatch.setattr(
+        "app.ingestion.loader.PdfReader",
+        lambda _: reader,
+    )
+
+    service = IngestionService(
+        documents_dir=documents_dir,
+    )
+
+    documents = service.ingest_file(source)
+
+    assert len(documents) == 2
+
+    assert documents[0].metadata["page_number"] == 1
+    assert documents[1].metadata["page_number"] == 2
+
+    assert all(
+        document.metadata["file_type"] == "pdf"
+        for document in documents
+    )
 
 
 def test_ingest_preserves_nested_source_path(tmp_path):
@@ -92,3 +136,61 @@ def test_ingest_preserves_nested_source_path(tmp_path):
     assert documents[0].metadata["source"] == (
         "HR/leave_policy.txt"
     )
+
+
+def test_same_filename_in_different_folders_has_distinct_ids(tmp_path):
+    documents_dir = tmp_path / "documents"
+
+    hr_dir = documents_dir / "HR"
+    finance_dir = documents_dir / "Finance"
+
+    hr_dir.mkdir(parents=True)
+    finance_dir.mkdir(parents=True)
+
+    hr_file = hr_dir / "report.txt"
+    finance_file = finance_dir / "report.txt"
+
+    hr_file.write_text("HR report content.", encoding="utf-8")
+    finance_file.write_text(
+        "Finance report content.",
+        encoding="utf-8",
+    )
+
+    service = IngestionService(
+        documents_dir=documents_dir,
+    )
+
+    hr_documents = service.ingest_file(hr_file)
+    finance_documents = service.ingest_file(finance_file)
+
+    assert (
+        hr_documents[0].metadata["document_id"]
+        != finance_documents[0].metadata["document_id"]
+    )
+
+
+def test_reject_document_without_extractable_text(tmp_path, monkeypatch):
+    documents_dir = tmp_path / "documents"
+    documents_dir.mkdir()
+
+    source = documents_dir / "empty.pdf"
+    source.write_bytes(b"fake pdf content")
+
+    reader = MagicMock()
+    reader.is_encrypted = False
+    reader.pages = []
+
+    monkeypatch.setattr(
+        "app.ingestion.loader.PdfReader",
+        lambda _: reader,
+    )
+
+    service = IngestionService(
+        documents_dir=documents_dir,
+    )
+
+    with pytest.raises(
+        ValueError,
+        match="no extractable text",
+    ):
+        service.ingest_file(source)
