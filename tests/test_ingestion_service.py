@@ -97,12 +97,12 @@ def test_reject_unsupported_file_type(tmp_path):
     documents_dir = tmp_path / "documents"
     documents_dir.mkdir()
 
-    source = documents_dir / "policy.pdf"
+    source = documents_dir / "policy.xlsx"
     source.write_text("Not really a PDF", encoding="utf-8")
 
     service = IngestionService(documents_dir=documents_dir)
 
-    with pytest.raises(ValueError, match="Only .txt files"):
+    with pytest.raises(ValueError, match="Unsupported document format",):
         service.ingest_file(source)
         
 
