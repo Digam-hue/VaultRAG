@@ -11,27 +11,64 @@ from docx.text.paragraph import Paragraph
 from pptx import Presentation
 from pypdf import PdfReader
 
-
-def _load_txt(path: Path) -> str:
-    return path.read_text(encoding="utf-8-sig")
+from app.ingestion.models import ExtractedSection
 
 
-def _load_pdf(path: Path) -> str:
+def _section(text: str, **metadata) -> ExtractedSection | None:
+    text = text.strip()
+
+    if not text:
+        return None
+
+    return ExtractedSection(
+        text=text,
+        metadata=metadata,
+    )
+
+
+def _load_txt(path: Path) -> list[ExtractedSection]:
+    text = path.read_text(encoding="utf-8-sig")
+
+    sections = []
+
+    for index, paragraph in enumerate(text.splitlines()):
+        extracted = _section(
+            paragraph,
+            content_type="paragraph",
+            section_index=index,
+        )
+
+        if extracted:
+            sections.append(extracted)
+
+    return sections
+
+
+def _load_pdf(path: Path) -> list[ExtractedSection]:
     reader = PdfReader(str(path))
 
     if reader.is_encrypted:
         if not reader.decrypt(""):
-            raise ValueError("Encrypted PDF requires a password")
+            raise ValueError(
+                "Encrypted PDF requires a password"
+            )
 
-    pages = []
+    sections = []
 
     for page_number, page in enumerate(reader.pages, start=1):
         text = page.extract_text() or ""
 
-        if text.strip():
-            pages.append(text.strip())
+        extracted = _section(
+            text,
+            content_type="page_text",
+            page_number=page_number,
+            section_index=page_number - 1,
+        )
 
-    return "\n\n".join(pages)
+        if extracted:
+            sections.append(extracted)
+
+    return sections
 
 
 def _iter_docx_blocks(parent):
@@ -49,19 +86,33 @@ def _iter_docx_blocks(parent):
             yield Table(child, parent)
 
 
-def _load_docx(path: Path) -> str:
+def _load_docx(path: Path) -> list[ExtractedSection]:
     document = DocxDocument(str(path))
-    content = []
+    sections = []
+
+    section_index = 0
+    table_index = 0
 
     for block in _iter_docx_blocks(document):
         if isinstance(block, Paragraph):
             text = block.text.strip()
 
-            if text:
-                content.append(text)
+            if not text:
+                continue
+
+            extracted = _section(
+                text,
+                content_type="paragraph",
+                section_index=section_index,
+                style=block.style.name if block.style else None,
+            )
+
+            if extracted:
+                sections.append(extracted)
+                section_index += 1
 
         elif isinstance(block, Table):
-            for row in block.rows:
+            for row_index, row in enumerate(block.rows):
                 cells = [
                     cell.text.strip()
                     for cell in row.cells
@@ -71,25 +122,36 @@ def _load_docx(path: Path) -> str:
                     cell for cell in cells if cell
                 )
 
-                if row_text:
-                    content.append(row_text)
+                extracted = _section(
+                    row_text,
+                    content_type="table_row",
+                    section_index=section_index,
+                    table_index=table_index,
+                    row_index=row_index,
+                )
 
-    return "\n\n".join(content)
+                if extracted:
+                    sections.append(extracted)
+                    section_index += 1
+
+            table_index += 1
+
+    return sections
 
 
-def _load_pptx(path: Path) -> str:
+def _load_pptx(path: Path) -> list[ExtractedSection]:
     presentation = Presentation(str(path))
-    slides_content = []
+    sections = []
+
+    section_index = 0
 
     for slide_number, slide in enumerate(
         presentation.slides,
         start=1,
     ):
-        slide_parts = []
-
-        for shape in slide.shapes:
+        for shape_index, shape in enumerate(slide.shapes):
             if shape.has_table:
-                for row in shape.table.rows:
+                for row_index, row in enumerate(shape.table.rows):
                     cells = [
                         cell.text.strip()
                         for cell in row.cells
@@ -99,29 +161,40 @@ def _load_pptx(path: Path) -> str:
                         cell for cell in cells if cell
                     )
 
-                    if row_text:
-                        slide_parts.append(row_text)
+                    extracted = _section(
+                        row_text,
+                        content_type="table_row",
+                        section_index=section_index,
+                        slide_number=slide_number,
+                        shape_index=shape_index,
+                        row_index=row_index,
+                    )
+
+                    if extracted:
+                        sections.append(extracted)
+                        section_index += 1
 
             elif shape.has_text_frame:
-                text = shape.text.strip()
+                extracted = _section(
+                    shape.text,
+                    content_type="slide_text",
+                    section_index=section_index,
+                    slide_number=slide_number,
+                    shape_index=shape_index,
+                )
 
-                if text:
-                    slide_parts.append(text)
+                if extracted:
+                    sections.append(extracted)
+                    section_index += 1
 
-        if slide_parts:
-            slides_content.append(
-                f"Slide {slide_number}\n"
-                + "\n".join(slide_parts)
-            )
-
-    return "\n\n".join(slides_content)
+    return sections
 
 
-def load_document(file_path: str | Path) -> str:
-    """
-    Extract text from supported document formats.
-    Returns one common text representation.
-    """
+def load_document(
+    file_path: str | Path,
+) -> list[ExtractedSection]:
+    """Extract structured text sections from supported formats."""
+
     path = Path(file_path)
 
     if not path.is_file():
@@ -156,10 +229,14 @@ def load_document(file_path: str | Path) -> str:
 
 
 def load_text_file(file_path: str) -> str:
-    """Backward-compatible TXT-only loader."""
+    """Backward-compatible TXT-only plain-text loader."""
+
     path = Path(file_path)
 
     if path.suffix.lower() != ".txt":
         raise ValueError("Only .txt files are supported")
 
-    return _load_txt(path)
+    return "\n\n".join(
+        section.text
+        for section in _load_txt(path)
+    )
