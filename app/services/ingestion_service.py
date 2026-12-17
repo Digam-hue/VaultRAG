@@ -11,6 +11,7 @@ from app.ingestion.document_builder import (
 from app.ingestion.loader import load_text_file
 from app.ingestion.models import Document
 
+from app.ingestion.loader import load_document
 
 class IngestionService:
     def __init__(
@@ -36,10 +37,7 @@ class IngestionService:
         if not path.is_file():
             raise FileNotFoundError(f"Document not found: {path.name}")
 
-        if path.suffix.lower() != ".txt":
-            raise ValueError("Only .txt files are supported currently")
-
-        text = load_text_file(str(path))
+        text = load_document(path)
 
         if not text.strip():
             raise ValueError("Document is empty")
