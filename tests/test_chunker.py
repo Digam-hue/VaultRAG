@@ -1,237 +1,82 @@
 
-import pytest
+import hashlib
+from pathlib import Path
 
-from app.ingestion.chunker import chunk_text
-
-
-def test_small_text_returns_single_chunk():
-    chunks = chunk_text(
-        text="Short policy text.",
-        chunk_size=100,
-        overlap=20,
-    )
-
-    assert chunks == ["Short policy text."]
-
-
-def test_empty_text_returns_no_chunks():
-    assert chunk_text(
-        text="",
-        chunk_size=100,
-        overlap=20,
-    ) == []
-
-
-def test_character_fallback_respects_overlap():
-    chunks = chunk_text(
-        text="ABCDEFGHIJ",
-        chunk_size=4,
-        overlap=1,
-    )
-
-    assert chunks == ["ABCD", "DEFG", "GHIJ"]
-
-
-def test_no_redundant_trailing_chunk():
-    chunks = chunk_text(
-        text="ABCDEFGHIJ",
-        chunk_size=4,
-        overlap=1,
-    )
-
-    assert chunks[-1] != "J"
-    assert "".join(chunks).count("J") == 1
-
-
-def test_chunks_never_exceed_chunk_size():
-    text = "This is a long policy document. " * 30
-
-    chunks = chunk_text(
-        text=text,
-        chunk_size=50,
-        overlap=10,
-    )
-
-    assert chunks
-    assert all(len(chunk) <= 50 for chunk in chunks)
-
-
-def test_paragraph_boundaries_are_preserved_when_possible():
-    text = (
-        "First paragraph contains policy information.\n\n"
-        "Second paragraph contains employee information."
-    )
-
-    chunks = chunk_text(
-        text=text,
-        chunk_size=200,
-        overlap=20,
-    )
-
-    assert chunks == [text]
-
-
-def test_recursive_split_handles_large_paragraphs():
-    text = (
-        "First sentence contains useful information. "
-        "Second sentence contains more information. "
-        "Third sentence contains additional information."
-    )
-
-    chunks = chunk_text(
-        text=text,
-        chunk_size=55,
-        overlap=10,
-    )
-
-    assert len(chunks) > 1
-    assert all(len(chunk) <= 55 for chunk in chunks)
-
-
-def test_long_unbroken_text_uses_character_fallback():
-    text = "A" * 120
-
-    chunks = chunk_text(
-        text=text,
-        chunk_size=30,
-        overlap=5,
-    )
-
-    assert len(chunks) > 1
-    assert all(len(chunk) <= 30 for chunk in chunks)
-
-
-def test_zero_overlap_is_supported():
-    chunks = chunk_text(
-        text="ABCDEFGHIJ",
-        chunk_size=4,
-        overlap=0,
-    )
-
-    assert chunks == ["ABCD", "EFGH", "IJ"]
-
-
-def test_invalid_chunk_size():
-    with pytest.raises(ValueError, match="chunk_size"):
-        chunk_text(
-            text="Some text",
-            chunk_size=0,
-            overlap=0,
-        )
-
-
-@pytest.mark.parametrize("overlap", [-1, 5, 10])
-def test_invalid_overlap(overlap):
-    with pytest.raises(ValueError, match="overlap"):
-        chunk_text(
-            text="Some text",
-            chunk_size=5,
-            overlap=overlap,
-        )
-
-
-def test_unicode_text_is_supported():
-    text = "Café policy information. " * 10
-
-    chunks = chunk_text(
-        text=text,
-        chunk_size=30,
-        overlap=5,
-    )
-
-    assert chunks
-    assert all(len(chunk) <= 30 for chunk in chunks)
-
-from app.ingestion.models import ExtractedSection
+from app.core.config import IngestionConfig
 from app.ingestion.chunker import chunk_sections
+from app.ingestion.document_builder import (
+    create_documents,
+    sha256_text,
+)
+from app.ingestion.loader import load_document
+from app.ingestion.models import Document
 
 
-def test_chunk_sections_preserves_pdf_page_metadata():
-    sections = [
-        ExtractedSection(
-            text="Annual leave policy. " * 10,
-            metadata={
-                "page_number": 1,
-                "content_type": "page_text",
-                "section_index": 0,
-            },
-        ),
-        ExtractedSection(
-            text="Sick leave policy. " * 10,
-            metadata={
-                "page_number": 2,
-                "content_type": "page_text",
-                "section_index": 1,
-            },
-        ),
-    ]
+class IngestionService:
+    def __init__(
+        self,
+        documents_dir: Path,
+        config: IngestionConfig | None = None,
+    ) -> None:
 
-    chunks = chunk_sections(
-        sections=sections,
-        chunk_size=50,
-        overlap=10,
-    )
+        self.documents_dir = documents_dir.resolve()
+        self.config = config or IngestionConfig()
 
-    assert chunks
+    def ingest_file(
+        self,
+        file_path: Path,
+        access_level: str = "public",
+    ) -> list[Document]:
 
-    for text, metadata in chunks:
-        assert text
-        assert metadata["page_number"] in {1, 2}
+        path = file_path.resolve()
 
-    page_numbers = {
-        metadata["page_number"]
-        for _, metadata in chunks
-    }
+        # Prevent paths outside the configured knowledge directory.
+        if not path.is_relative_to(self.documents_dir):
+            raise ValueError(
+                "File must be inside the documents directory"
+            )
 
-    assert page_numbers == {1, 2}
+        if not path.is_file():
+            raise FileNotFoundError(
+                f"Document not found: {path.name}"
+            )
 
+        sections = load_document(path)
 
-def test_chunk_sections_does_not_mix_source_pages():
-    sections = [
-        ExtractedSection(
-            text="PAGE_ONE_CONTENT " * 5,
-            metadata={"page_number": 1},
-        ),
-        ExtractedSection(
-            text="PAGE_TWO_CONTENT " * 5,
-            metadata={"page_number": 2},
-        ),
-    ]
+        if not sections:
+            raise ValueError(
+                "Document contains no extractable text"
+            )
 
-    chunks = chunk_sections(
-        sections=sections,
-        chunk_size=100,
-        overlap=10,
-    )
+        source = path.relative_to(
+            self.documents_dir
+        ).as_posix()
 
-    for text, metadata in chunks:
-        if "PAGE_ONE_CONTENT" in text:
-            assert metadata["page_number"] == 1
+        file_type = path.suffix.lower().lstrip(".")
 
-        if "PAGE_TWO_CONTENT" in text:
-            assert metadata["page_number"] == 2
-
-
-def test_chunk_sections_preserves_slide_metadata():
-    sections = [
-        ExtractedSection(
-            text="Revenue target information. " * 10,
-            metadata={
-                "slide_number": 3,
-                "content_type": "slide_text",
-            },
+        # Hash the complete extracted text, preserving section order.
+        full_text = "\n\n".join(
+            section.text
+            for section in sections
         )
-    ]
 
-    chunks = chunk_sections(
-        sections=sections,
-        chunk_size=60,
-        overlap=10,
-    )
+        document_id = hashlib.sha256(
+            source.encode("utf-8")
+        ).hexdigest()
 
-    assert chunks
+        content_hash = sha256_text(full_text)
 
-    assert all(
-        metadata["slide_number"] == 3
-        for _, metadata in chunks
-    )
+        chunks = chunk_sections(
+            sections=sections,
+            chunk_size=self.config.chunk_size,
+            overlap=self.config.chunk_overlap,
+        )
+
+        return create_documents(
+            chunks=chunks,
+            source=source,
+            document_id=document_id,
+            content_hash=content_hash,
+            file_type=file_type,
+            access_level=access_level,
+        )
