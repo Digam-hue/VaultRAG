@@ -47,4 +47,4 @@ flashrank-0.2.10
 pypdf
 python-docx
 python-pptx
-tiktoken
+# tiktoken
