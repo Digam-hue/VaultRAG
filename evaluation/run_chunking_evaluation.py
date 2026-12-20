@@ -131,6 +131,7 @@ def build_strategy_chunks(
     embedding_provider: LocalSentenceTransformerProvider,
     chunk_size: int,
     overlap: int,
+     parent_size:int, child_size:int, child_overlap:int
 ) -> tuple[list[dict], float]:
     """Build an isolated chunk collection for one strategy."""
 
@@ -147,8 +148,18 @@ def build_strategy_chunks(
             raise FileNotFoundError(
                 f"Source document not found: {file_path}"
             )
+        from types import SimpleNamespace
 
-        sections = load_document(file_path)
+        def merge_sections(sections):
+            """Join line-level sections into one document-level section."""
+            text = "\n".join(s.text for s in sections if s.text.strip())
+            metadata = dict(sections[0].metadata)
+            metadata.pop("section_index", None)   # see note below
+            return [SimpleNamespace(text=text, metadata=metadata)]
+
+        # inside the loop:
+        sections = merge_sections(load_document(file_path))
+        ### sections = load_document(file_path)
 
         generated = chunk_sections_for_strategy(
             sections=sections,
@@ -157,9 +168,9 @@ def build_strategy_chunks(
             overlap=overlap,
             embedding_provider=embedding_provider,
             semantic_threshold=0.55,
-            parent_size=1000,
-            child_size=300,
-            child_overlap=50,
+            parent_size=parent_size,
+            child_size=child_size,
+            child_overlap=child_overlap,
         )
 
         document_id = hashlib.sha256(
@@ -258,25 +269,28 @@ def build_markdown_report(results: dict, timestamp: str) -> str:
             f"| {stats['serialized_index_payload_bytes']} |"
         )
 
+    # --- UPDATED RETRIEVAL COMPARISON SECTION ---
     lines.extend([
         "",
         "## Retrieval comparison",
         "",
-        "| Strategy | Retrieval method | Recall@5 | Hit Rate@5 | MRR@5 | Precision@5 |",
-        "|---|---|---:|---:|---:|---:|",
+        "| Strategy | Method | Hit@1 | Recall@5 | MRR@5 | Fact Hit@1 | Fact Recall@5 | Fact MRR@5 |",
+        "|---|---|---:|---:|---:|---:|---:|---:|",
     ])
 
     for strategy, result in results["strategies"].items():
         for method in result["evaluation"]["methods"]:
-            metrics = result["evaluation"]["overall"][method]
-
+            m = result["evaluation"]["overall"][method]
             lines.append(
                 f"| {strategy} | {method} "
-                f"| {metrics.get('recall@5', 0):.4f} "
-                f"| {metrics.get('hit_rate@5', 0):.4f} "
-                f"| {metrics.get('mrr@5', 0):.4f} "
-                f"| {metrics.get('precision@5', 0):.4f} |"
+                f"| {m.get('hit_rate@1', 0):.4f} "
+                f"| {m.get('recall@5', 0):.4f} "
+                f"| {m.get('mrr@5', 0):.4f} "
+                f"| {m.get('fact_hit_rate@1', 0):.4f} "
+                f"| {m.get('fact_recall@5', 0):.4f} "
+                f"| {m.get('fact_mrr@5', 0):.4f} |"
             )
+    # --------------------------------------------
 
     lines.extend([
         "",
@@ -305,8 +319,9 @@ def build_markdown_report(results: dict, timestamp: str) -> str:
         "- The same local embedding model is used for all strategies.",
         "- The same retrieval and reranking configuration is used.",
         "- Parent-child retrieves child chunks and retains parent context.",
-        "- Gold passage relevance is determined by lexical passage coverage.",
-        "- Approximate token counts are estimates, not tokenizer measurements.",
+        "- Two relevance measures: lexical coverage of the old gold passage "
+        "(biased toward large chunks) and key-fact containment (fact_*). "
+        "factp_* also searches the parent context.",        "- Approximate token counts are estimates, not tokenizer measurements.",
         "- Payload bytes are serialized in-memory estimates, not Chroma disk size.",
         "- Retrieval metrics do not measure generated answer faithfulness.",
         "",
@@ -348,6 +363,14 @@ def main() -> None:
         choices=["none", "flashrank", "tinybert", "minilm-l6"],
         default="flashrank",
     )
+    parser.add_argument("--parent-size", type=int, default=1000)
+    parser.add_argument("--child-size", type=int, default=300)
+    parser.add_argument("--child-overlap", type=int, default=50)
+    parser.add_argument(
+        "--key-facts", type=Path,
+        default=PROJECT_ROOT / "evaluation" / "datasets" / "key_facts.json",
+    )
+    parser.add_argument("--semantic-threshold", type=float, default=0.55)
 
     args = parser.parse_args()
 
@@ -436,10 +459,18 @@ def main() -> None:
             embedding_provider=embedding_provider,
             chunk_size=args.chunk_size,
             overlap=args.overlap,
+            parent_size=args.parent_size,
+            child_size=args.child_size,
+            child_overlap=args.child_overlap,
         )
 
         chunk_statistics = calculate_chunk_statistics(chunks)
-
+        avg = chunk_statistics["average_chunk_characters"]
+        if strategy in ("fixed", "recursive") and avg < 0.3 * args.chunk_size:
+            print(
+                f"WARNING: {strategy} average chunk is {avg:.0f} chars with "
+                f"chunk_size={args.chunk_size}. Sections are probably pre-split."
+            )
         print(f"Generated chunks: {chunk_statistics['chunk_count']}")
 
         index_started = time.perf_counter()
@@ -455,12 +486,17 @@ def main() -> None:
         index_build_time_ms = (
             time.perf_counter() - index_started
         ) * 1000
-
+        key_facts = json.loads(args.key_facts.read_text(encoding="utf-8"))
+        missing = {q["query_id"] for q in dataset["queries"]} - key_facts.keys()
+        if missing:
+            raise ValueError(f"key_facts missing: {sorted(missing)}")
+        
         evaluator = ChunkingEvaluationRunner(
             retrieval_service=retrieval_service,
             access_resolver=get_allowed_access_levels,
             gold_passages=gold_passages,
             overlap_threshold=0.25,
+            key_facts=key_facts,
         )
 
         evaluation = evaluator.run(
