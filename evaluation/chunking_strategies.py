@@ -78,7 +78,7 @@ def semantic_chunks(
     if not text.strip():
         return []
 
-    sentences = re.split(r"(?<=[.!?])\s+", text.strip())
+    sentences = re.split(r"(?<=[.!?])(?<!\d\.)\s+", text.strip())
     sentences = [sentence.strip() for sentence in sentences if sentence.strip()]
 
     if not sentences:
