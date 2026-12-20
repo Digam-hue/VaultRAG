@@ -1,11 +1,9 @@
-
 from collections import defaultdict
 from collections.abc import Callable, Sequence
 import time
 
-from evaluation.chunking_metrics import retrieved_passage_keys
+from evaluation.chunking_metrics import fact_metrics, retrieved_passage_keys
 from evaluation.metrics import calculate_all_metrics
-
 
 K_VALUES = (1, 3, 5, 10)
 
@@ -17,11 +15,13 @@ class ChunkingEvaluationRunner:
         access_resolver: Callable,
         gold_passages: list[dict],
         overlap_threshold: float = 0.25,
+        key_facts: dict | None = None,
     ) -> None:
         self.retrieval_service = retrieval_service
         self.access_resolver = access_resolver
         self.gold_passages = gold_passages
         self.overlap_threshold = overlap_threshold
+        self.key_facts = key_facts
 
     @staticmethod
     def _check_access(
@@ -75,6 +75,7 @@ class ChunkingEvaluationRunner:
             raise ValueError("Dataset contains no queries")
 
         k_values = tuple(k for k in K_VALUES if k <= top_k)
+
         records = []
         total_latency_ms = 0.0
         total_rerank_latency_ms = 0.0
@@ -161,6 +162,15 @@ class ChunkingEvaluationRunner:
                             k=k,
                         )
                     )
+
+                # --- MOVED KEY_FACTS EVALUATION HERE ---
+                if self.key_facts is not None:
+                    groups = self.key_facts[query_id]
+                    metrics.update(fact_metrics(results, groups, k_values, "fact"))
+                    metrics.update(
+                        fact_metrics(results, groups, k_values, "factp", include_parent=True)
+                    )
+                # ---------------------------------------
 
                 evaluated_methods[method] = {
                     "metrics": metrics,
