@@ -45,3 +45,6 @@ data/documents/*
 # Timestamped evaluation reports
 /evaluation/reports/evaluation_*.json
 /evaluation/reports/evaluation_*.md
+
+evaluation/chunking_reports/chunking_*.md
+evaluation/chunking_reports/chunking_*.json
