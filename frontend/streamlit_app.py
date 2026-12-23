@@ -1,0 +1,586 @@
+
+import os
+
+import httpx
+import streamlit as st
+
+
+# --------------------------------------------------
+# Configuration
+# --------------------------------------------------
+
+API_BASE_URL = os.getenv(
+    "VAULTRAG_API_URL",
+    "http://127.0.0.1:8000",
+).rstrip("/")
+
+REQUEST_TIMEOUT = 120
+
+st.set_page_config(
+    page_title="VaultRAG",
+    page_icon="🔐",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
+
+
+# --------------------------------------------------
+# Styling
+# --------------------------------------------------
+
+st.markdown(
+    """
+    <style>
+    .block-container {
+        max-width: 1050px;
+        padding-top: 2rem;
+        padding-bottom: 3rem;
+    }
+
+    [data-testid="stSidebar"] {
+        border-right: 1px solid rgba(128,128,128,0.2);
+    }
+
+    .app-subtitle {
+        color: #929292;
+        font-size: 0.95rem;
+        margin-top: -12px;
+    }
+
+    .source-label {
+        font-size: 0.85rem;
+        color: #929292;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
+
+# --------------------------------------------------
+# Session state
+# --------------------------------------------------
+
+if "token" not in st.session_state:
+    st.session_state.token = None
+
+if "user" not in st.session_state:
+    st.session_state.user = None
+
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+
+
+def auth_headers():
+    return {
+        "Authorization": f"Bearer {st.session_state.token}"
+    }
+
+
+def clear_session():
+    st.session_state.token = None
+    st.session_state.user = None
+    st.session_state.messages = []
+
+
+def get_error_message(response):
+    try:
+        payload = response.json()
+        return payload.get("detail", response.text)
+    except Exception:
+        return response.text or "Request failed."
+
+
+# --------------------------------------------------
+# Authentication
+# --------------------------------------------------
+
+def login_user(username, password):
+    try:
+        response = httpx.post(
+            f"{API_BASE_URL}/auth/login",
+            data={
+                "username": username,
+                "password": password,
+            },
+            timeout=REQUEST_TIMEOUT,
+        )
+
+        if response.status_code != 200:
+            return False, get_error_message(response)
+
+        payload = response.json()
+
+        st.session_state.token = payload["access_token"]
+
+        user_response = httpx.get(
+            f"{API_BASE_URL}/auth/me",
+            headers=auth_headers(),
+            timeout=REQUEST_TIMEOUT,
+        )
+
+        user_response.raise_for_status()
+
+        st.session_state.user = user_response.json()
+        st.session_state.messages = []
+
+        return True, "Login successful."
+
+    except httpx.RequestError:
+        return False, (
+            "Cannot connect to FastAPI. "
+            "Check that the backend is running."
+        )
+
+    except Exception as exc:
+        clear_session()
+        return False, str(exc)
+
+
+def register_user(username, email, password):
+    payload = {
+        "username": username,
+        "password": password,
+    }
+
+    if email.strip():
+        payload["email"] = email.strip()
+
+    try:
+        response = httpx.post(
+            f"{API_BASE_URL}/auth/register",
+            json=payload,
+            timeout=REQUEST_TIMEOUT,
+        )
+
+        if response.status_code == 201:
+            return True, (
+                "Registration successful. "
+                "You can now log in."
+            )
+
+        return False, get_error_message(response)
+
+    except httpx.RequestError:
+        return False, (
+            "Cannot connect to FastAPI. "
+            "Check that the backend is running."
+        )
+
+
+def authentication_screen():
+    st.title("🔐 VaultRAG")
+    st.markdown(
+        '<p class="app-subtitle">'
+        "Your permission-aware enterprise knowledge assistant"
+        "</p>",
+        unsafe_allow_html=True,
+    )
+
+    st.divider()
+
+    login_tab, register_tab = st.tabs(
+        ["Login", "Create account"]
+    )
+
+    with login_tab:
+        st.subheader("Welcome back")
+
+        with st.form("login_form"):
+            username = st.text_input("Username")
+            password = st.text_input(
+                "Password",
+                type="password",
+            )
+
+            submitted = st.form_submit_button(
+                "Login",
+                use_container_width=True,
+            )
+
+        if submitted:
+            if not username.strip() or not password:
+                st.error("Enter your username and password.")
+            else:
+                with st.spinner("Signing in..."):
+                    success, message = login_user(
+                        username.strip(),
+                        password,
+                    )
+
+                if success:
+                    st.success(message)
+                    st.rerun()
+                else:
+                    st.error(message)
+
+    with register_tab:
+        st.subheader("Create your account")
+
+        with st.form("register_form"):
+            new_username = st.text_input(
+                "Username",
+                key="register_username",
+            )
+
+            email = st.text_input(
+                "Email (optional)",
+                key="register_email",
+            )
+
+            new_password = st.text_input(
+                "Password",
+                type="password",
+                key="register_password",
+            )
+
+            confirm_password = st.text_input(
+                "Confirm password",
+                type="password",
+            )
+
+            submitted = st.form_submit_button(
+                "Register",
+                use_container_width=True,
+            )
+
+        if submitted:
+            if not new_username.strip():
+                st.error("Username is required.")
+
+            elif len(new_username.strip()) < 3:
+                st.error("Username must have at least 3 characters.")
+
+            elif len(new_password) < 8:
+                st.error("Password must have at least 8 characters.")
+
+            elif new_password != confirm_password:
+                st.error("Passwords do not match.")
+
+            else:
+                success, message = register_user(
+                    new_username.strip(),
+                    email,
+                    new_password,
+                )
+
+                if success:
+                    st.success(message)
+                else:
+                    st.error(message)
+
+
+# --------------------------------------------------
+# File upload
+# --------------------------------------------------
+
+def upload_document():
+    user = st.session_state.user
+    role = user["role"]
+
+    st.subheader("Add knowledge document")
+
+    if role == "public":
+        st.info(
+            "Your current role can read public documents, "
+            "but cannot add documents to the shared knowledge base."
+        )
+        return
+
+    uploaded_file = st.file_uploader(
+        "Choose a document",
+        type=["txt", "pdf", "docx", "pptx"],
+        key="document_uploader",
+    )
+
+    if role == "admin":
+        access_level = st.selectbox(
+            "Document access level",
+            ["public", "hr"],
+        )
+    else:
+        access_level = "hr"
+        st.caption("Your uploaded document will be HR-only.")
+
+    if uploaded_file is not None:
+        st.caption(
+            f"Selected: {uploaded_file.name} "
+            f"({uploaded_file.size / 1024:.1f} KB)"
+        )
+
+        if st.button(
+            "Upload and index",
+            use_container_width=True,
+        ):
+            try:
+                with st.spinner(
+                    "Uploading, extracting and indexing document..."
+                ):
+                    response = httpx.post(
+                        f"{API_BASE_URL}/ingestion/upload",
+                        headers=auth_headers(),
+                        data={
+                            "access_level": access_level,
+                        },
+                        files={
+                            "file": (
+                                uploaded_file.name,
+                                uploaded_file.getvalue(),
+                                uploaded_file.type
+                                or "application/octet-stream",
+                            )
+                        },
+                        timeout=REQUEST_TIMEOUT,
+                    )
+
+                if response.status_code in (200, 201):
+                    result = response.json()
+
+                    st.success("Document indexed successfully.")
+
+                    st.write(
+                        f"**Source:** {result['source']}"
+                    )
+
+                    st.write(
+                        f"**Chunks indexed:** "
+                        f"{result['chunks_indexed']}"
+                    )
+
+                else:
+                    st.error(get_error_message(response))
+
+            except httpx.RequestError:
+                st.error(
+                    "Cannot connect to the FastAPI backend."
+                )
+
+
+# --------------------------------------------------
+# Source display
+# --------------------------------------------------
+
+def display_sources(sources):
+    if not sources:
+        st.caption("No document sources were retrieved.")
+        return
+
+    with st.expander(
+        f"📚 Retrieved sources ({len(sources)})",
+        expanded=False,
+    ):
+        for index, source in enumerate(sources, start=1):
+            metadata = source.get("metadata", {})
+
+            filename = metadata.get(
+                "source",
+                "Unknown document",
+            )
+
+            chunk_id = metadata.get("chunk_id", "N/A")
+
+            page_number = metadata.get("page_number")
+            slide_number = metadata.get("slide_number")
+
+            st.markdown(f"**{index}. {filename}**")
+
+            details = [f"Chunk: {chunk_id}"]
+
+            if page_number is not None:
+                details.append(f"Page: {page_number}")
+
+            if slide_number is not None:
+                details.append(f"Slide: {slide_number}")
+
+            st.caption(" | ".join(details))
+
+            content = source.get("page_content", "")
+
+            if content:
+                st.write(content)
+
+            if index != len(sources):
+                st.divider()
+
+
+# --------------------------------------------------
+# Chat
+# --------------------------------------------------
+
+def ask_question(question):
+    try:
+        response = httpx.post(
+            f"{API_BASE_URL}/rag/ask",
+            headers=auth_headers(),
+            json={
+                "question": question,
+                "top_k": 5,
+            },
+            timeout=REQUEST_TIMEOUT,
+        )
+
+        if response.status_code != 200:
+            return None, get_error_message(response)
+
+        return response.json(), None
+
+    except httpx.RequestError:
+        return None, (
+            "Cannot connect to FastAPI. "
+            "Check that the backend is running."
+        )
+
+
+def display_chat():
+    st.title("VaultRAG")
+    st.markdown(
+        '<p class="app-subtitle">'
+        "Ask questions from your authorized enterprise documents."
+        "</p>",
+        unsafe_allow_html=True,
+    )
+
+    # Display previous messages in this Streamlit session.
+    for message in st.session_state.messages:
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+
+            if message["role"] == "assistant":
+                display_sources(
+                    message.get("sources", [])
+                )
+
+                rewritten_question = message.get(
+                    "rewritten_question"
+                )
+
+                if rewritten_question:
+                    with st.expander("Retrieval query"):
+                        st.caption(rewritten_question)
+
+    question = st.chat_input(
+        "Ask VaultRAG a question..."
+    )
+
+    if question:
+        st.session_state.messages.append(
+            {
+                "role": "user",
+                "content": question,
+            }
+        )
+
+        with st.chat_message("user"):
+            st.markdown(question)
+
+        with st.chat_message("assistant"):
+            with st.spinner("Searching your documents..."):
+                result, error = ask_question(question)
+
+            if error:
+                st.error(error)
+
+                st.session_state.messages.append(
+                    {
+                        "role": "assistant",
+                        "content": error,
+                        "sources": [],
+                    }
+                )
+
+            else:
+                answer = result["answer"]
+                sources = result.get("sources", [])
+
+                st.markdown(answer)
+                display_sources(sources)
+
+                rewritten_question = result.get(
+                    "rewritten_question"
+                )
+
+                if rewritten_question:
+                    with st.expander("Retrieval query"):
+                        st.caption(rewritten_question)
+
+                st.session_state.messages.append(
+                    {
+                        "role": "assistant",
+                        "content": answer,
+                        "sources": sources,
+                        "rewritten_question": rewritten_question,
+                    }
+                )
+
+
+# --------------------------------------------------
+# Main application
+# --------------------------------------------------
+
+def main():
+    # Validate existing login session with FastAPI.
+    if st.session_state.token:
+        try:
+            response = httpx.get(
+                f"{API_BASE_URL}/auth/me",
+                headers=auth_headers(),
+                timeout=REQUEST_TIMEOUT,
+            )
+
+            if response.status_code == 200:
+                st.session_state.user = response.json()
+            else:
+                clear_session()
+
+        except httpx.RequestError:
+            st.error(
+                "Cannot connect to FastAPI. "
+                "Start the backend and refresh this page."
+            )
+            st.stop()
+
+    if not st.session_state.token:
+        authentication_screen()
+        return
+
+    user = st.session_state.user
+
+    # Sidebar
+    with st.sidebar:
+        st.title("🔐 VaultRAG")
+
+        st.caption(
+            f"Signed in as **{user['username']}**"
+        )
+
+        st.caption(
+            f"Role: **{user['role'].upper()}**"
+        )
+
+        st.divider()
+
+        if st.button(
+            "＋ New chat",
+            use_container_width=True,
+        ):
+            st.session_state.messages = []
+            st.rerun()
+
+        st.divider()
+
+        upload_document()
+
+        st.divider()
+
+        if st.button(
+            "Logout",
+            use_container_width=True,
+        ):
+            clear_session()
+            st.rerun()
+
+    display_chat()
+
+
+if __name__ == "__main__":
+    main()
