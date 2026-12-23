@@ -406,7 +406,7 @@ def display_sources(sources):
 
 
 def link_citations(answer, citations):
-    """Turn valid inline citation markers into page links."""
+    """Convert valid citation markers into clickable links."""
 
     valid_numbers = {
         str(citation["citation_number"])
@@ -417,18 +417,19 @@ def link_citations(answer, citations):
         number = match.group(1)
 
         if number not in valid_numbers:
-            return match.group(0)
+            return ""
 
         return f"[{number}](#citation-{number})"
 
-    return re.sub(r"\[(\d+)\]", replace_marker, answer)
-
-
+    return re.sub(
+        r"\s*(?:\[|\u3010)(\d+)(?:\]|\u3011)",
+        replace_marker,
+        answer,
+    )
 def display_citations(citations):
     """Display the evidence referenced by the answer."""
 
     if not citations:
-        st.caption("No source citations were generated for this answer.")
         return
 
     st.markdown("**Cited evidence**")
@@ -437,7 +438,7 @@ def display_citations(citations):
         number = citation["citation_number"]
 
         st.markdown(
-            f'<div id="citation-{number}"></div>',
+            f' <a id="citation- {number} "></a>',
             unsafe_allow_html=True,
         )
 
