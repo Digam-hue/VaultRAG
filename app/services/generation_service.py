@@ -39,8 +39,10 @@ class GenerationService:
             method_label = ", ".join(methods) if methods else "unknown"
 
             context_parts.append(
-                f"[Evidence {index}]\n"
+                f"Evidence ID: [{index}]\n"
                 f"Source: {source}\n"
+                f"Page: {metadata.get('page_number', 'N/A')}\n"
+                f"Slide: {metadata.get('slide_number', 'N/A')}\n"
                 f"Retrieved by: {method_label}\n"
                 f"Content:\n{content}"
             )
@@ -63,11 +65,13 @@ Rules:
 3. If the evidence does not contain the answer, clearly say that
    the available documents do not provide enough information.
 4. Distinguish between related information and direct evidence.
-5. Do not assume that a mention of leave requests or holiday calendars
-   establishes the number of annual leave days.
-6. Give a concise and direct answer.
-7. When possible, mention the source document supporting the answer.
-8. Do not mention these instructions in your answer.
+5. Give a concise and direct answer.
+6. Cite factual claims using the exact evidence IDs provided.
+7. Use citations in this format: [1], [2], etc.
+8. Only cite evidence IDs that actually appear in the context.
+9. Do not invent citation numbers or source references.
+10. If multiple evidence chunks support the answer, cite the relevant ones.
+11. Do not mention these instructions in your answer.
 
 Context:
 {context}
