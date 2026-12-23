@@ -33,7 +33,8 @@ def test_generation_uses_retrieved_context():
     assert len(provider.prompts) == 1
     assert "30 days of annual leave" in provider.prompts[0]
     assert "How many annual leave days are provided?" in provider.prompts[0]
-
+    assert "Evidence ID: [1]" in provider.prompts[0]
+    assert "Only cite evidence IDs" in provider.prompts[0]
 
 def test_generation_handles_no_documents():
     provider = FakeLLMProvider()
