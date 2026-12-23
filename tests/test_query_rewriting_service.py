@@ -1,0 +1,87 @@
+
+from app.services.query_rewriting_service import QueryRewritingService
+
+
+class FakeLLMProvider:
+    def __init__(self, response=None, error=None):
+        self.response = response
+        self.error = error
+        self.prompts = []
+
+    def generate(self, prompt):
+        self.prompts.append(prompt)
+
+        if self.error:
+            raise self.error
+
+        return self.response
+
+
+def test_rewrites_question():
+    llm = FakeLLMProvider(
+        response="employee annual leave policy entitlement"
+    )
+
+    service = QueryRewritingService(llm)
+
+    result = service.rewrite_query(
+        "Tell me about annual leave"
+    )
+
+    assert result == (
+        "employee annual leave policy entitlement"
+    )
+
+    assert len(llm.prompts) == 1
+    assert "Tell me about annual leave" in llm.prompts[0]
+
+
+def test_returns_original_question_when_llm_returns_empty():
+    llm = FakeLLMProvider(response="   ")
+    service = QueryRewritingService(llm)
+
+    question = "What is the leave policy?"
+
+    result = service.rewrite_query(question)
+
+    assert result == question
+
+
+def test_returns_original_question_when_llm_fails():
+    llm = FakeLLMProvider(
+        error=RuntimeError("Groq API unavailable")
+    )
+
+    service = QueryRewritingService(llm)
+
+    question = "What is the leave policy?"
+
+    result = service.rewrite_query(question)
+
+    assert result == question
+
+
+def test_returns_original_when_rewritten_query_is_too_long():
+    llm = FakeLLMProvider(response="x" * 1001)
+
+    service = QueryRewritingService(
+        llm_provider=llm,
+        max_query_length=1000,
+    )
+
+    question = "What is the leave policy?"
+
+    result = service.rewrite_query(question)
+
+    assert result == question
+
+
+def test_rejects_blank_question():
+    llm = FakeLLMProvider(response="some query")
+    service = QueryRewritingService(llm)
+
+    try:
+        service.rewrite_query("   ")
+        assert False, "Expected ValueError"
+    except ValueError as exc:
+        assert str(exc) == "Question cannot be empty"
