@@ -1,0 +1,2 @@
+sentence_transformers
+flashrank-0.2.10
