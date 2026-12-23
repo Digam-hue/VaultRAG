@@ -23,6 +23,8 @@ from app.services.reranker_factory import (
     get_rerank_candidate_k,
 )
 
+from app.services.query_rewriting_service import QueryRewritingService
+
 router = APIRouter(
     prefix="/rag",
     tags=["RAG"],
@@ -41,6 +43,7 @@ class RetrievalCounts(BaseModel):
 
 class RAGResponse(BaseModel):
     question: str
+    rewritten_question: str
     answer: str
     sources: list[dict]
     retrieval_counts: RetrievalCounts
@@ -65,21 +68,34 @@ def get_rag_service() -> RAGService:
     retrieval_service = RetrievalService(
         embedding_service=embedding_service,
         vector_store=vector_store,
-        
         reranking_service=build_reranking_service(),
         rerank_candidate_k=get_rerank_candidate_k(),
     )
 
+    # Reuse the same provider for rewriting and answer generation.
+    llm_provider = GroqLLMProvider()
+
     generation_service = GenerationService(
-        llm_provider=GroqLLMProvider()
+        llm_provider=llm_provider
     )
+
+    rewriting_enabled = (
+        os.getenv("QUERY_REWRITING_ENABLED", "true").lower()
+        in {"true", "1", "yes"}
+    )
+
+    query_rewriting_service = None
+
+    if rewriting_enabled:
+        query_rewriting_service = QueryRewritingService(
+            llm_provider=llm_provider
+        )
 
     return RAGService(
         retrieval_service=retrieval_service,
         generation_service=generation_service,
+        query_rewriting_service=query_rewriting_service,
     )
-
-
 
 @router.post("/ask", response_model=RAGResponse)
 def ask_question(
