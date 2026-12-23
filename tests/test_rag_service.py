@@ -296,3 +296,117 @@ def test_rag_passes_fused_results_to_generation():
 
     assert documents[0]["rrf_score"] == 0.032
     assert documents[0]["retrieval_methods"] == ["vector", "bm25"]
+    
+
+class FakeQueryRewritingService:
+    def __init__(self, rewritten_question):
+        self.rewritten_question = rewritten_question
+        self.received_questions = []
+
+    def rewrite_query(self, question):
+        self.received_questions.append(question)
+        return self.rewritten_question
+
+
+def test_rag_uses_rewritten_question_for_retrieval():
+    retrieval_service = FakeRetrievalService()
+    generation_service = FakeGenerationService()
+
+    rewriting_service = FakeQueryRewritingService(
+        "employee annual leave entitlement"
+    )
+
+    service = RAGService(
+        retrieval_service=retrieval_service,
+        generation_service=generation_service,
+        query_rewriting_service=rewriting_service,
+    )
+
+    original_question = "Tell me about annual leave"
+
+    result = service.ask(original_question, top_k=3)
+
+    # Rewriter receives the original question.
+    assert rewriting_service.received_questions == [
+        original_question
+    ]
+
+    # Retrieval receives the rewritten question.
+    assert retrieval_service.questions == [
+        ("employee annual leave entitlement", 3)
+    ]
+
+    # Response preserves both versions.
+    assert result["question"] == original_question
+    assert result["rewritten_question"] == (
+        "employee annual leave entitlement"
+    )
+
+
+def test_rag_uses_original_question_for_answer_generation():
+    retrieval_service = FakeRetrievalService()
+    generation_service = FakeGenerationService()
+
+    rewriting_service = FakeQueryRewritingService(
+        "employee annual leave entitlement"
+    )
+
+    service = RAGService(
+        retrieval_service=retrieval_service,
+        generation_service=generation_service,
+        query_rewriting_service=rewriting_service,
+    )
+
+    original_question = "Tell me about annual leave"
+
+    service.ask(original_question)
+
+    generated_question, documents = (
+        generation_service.requests[0]
+    )
+
+    assert generated_question == original_question
+    assert len(documents) == 2
+
+
+def test_rag_preserves_acl_when_using_query_rewriting():
+    retrieval_service = FakeRetrievalService()
+    generation_service = FakeGenerationService()
+
+    rewriting_service = FakeQueryRewritingService(
+        "employee annual leave entitlement"
+    )
+
+    service = RAGService(
+        retrieval_service=retrieval_service,
+        generation_service=generation_service,
+        query_rewriting_service=rewriting_service,
+    )
+
+    service.ask(
+        question="Tell me about annual leave",
+        allowed_access_levels=["public", "hr"],
+    )
+
+    # ACL is passed independently of the rewritten query.
+    assert retrieval_service.received_access_levels == [
+        "public",
+        "hr",
+    ]
+
+
+def test_rag_works_without_query_rewriting_service():
+    retrieval_service = FakeRetrievalService()
+    generation_service = FakeGenerationService()
+
+    service = RAGService(
+        retrieval_service=retrieval_service,
+        generation_service=generation_service,
+    )
+
+    question = "What is the leave policy?"
+
+    result = service.ask(question)
+
+    assert retrieval_service.questions[0][0] == question
+    assert result["rewritten_question"] == question
