@@ -9,6 +9,8 @@ import streamlit as st
 # Configuration
 # --------------------------------------------------
 
+import re
+
 API_BASE_URL = os.getenv(
     "VAULTRAG_API_URL",
     "http://127.0.0.1:8000",
@@ -403,6 +405,63 @@ def display_sources(sources):
                 st.divider()
 
 
+def link_citations(answer, citations):
+    """Turn valid inline citation markers into page links."""
+
+    valid_numbers = {
+        str(citation["citation_number"])
+        for citation in citations
+    }
+
+    def replace_marker(match):
+        number = match.group(1)
+
+        if number not in valid_numbers:
+            return match.group(0)
+
+        return f"[{number}](#citation-{number})"
+
+    return re.sub(r"\[(\d+)\]", replace_marker, answer)
+
+
+def display_citations(citations):
+    """Display the evidence referenced by the answer."""
+
+    if not citations:
+        st.caption("No source citations were generated for this answer.")
+        return
+
+    st.markdown("**Cited evidence**")
+
+    for citation in citations:
+        number = citation["citation_number"]
+
+        st.markdown(
+            f'<div id="citation-{number}"></div>',
+            unsafe_allow_html=True,
+        )
+
+        st.markdown(
+            f"**[{number}] {citation['source']}**"
+        )
+
+        details = []
+
+        if citation.get("page_number") is not None:
+            details.append(f"Page {citation['page_number']}")
+
+        if citation.get("slide_number") is not None:
+            details.append(f"Slide {citation['slide_number']}")
+
+        if citation.get("chunk_id") is not None:
+            details.append(f"Chunk {citation['chunk_id']}")
+
+        if details:
+            st.caption(" | ".join(details))
+
+        st.write(citation["excerpt"])
+        st.divider()
+
 # --------------------------------------------------
 # Chat
 # --------------------------------------------------
@@ -443,12 +502,15 @@ def display_chat():
     # Display previous messages in this Streamlit session.
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
-            st.markdown(message["content"])
-
             if message["role"] == "assistant":
-                display_sources(
-                    message.get("sources", [])
+                citations = message.get("citations", [])
+
+                st.markdown(
+                    link_citations(message["content"], citations)
                 )
+
+                display_citations(citations)
+                display_sources(message.get("sources", []))
 
                 rewritten_question = message.get(
                     "rewritten_question"
@@ -457,6 +519,8 @@ def display_chat():
                 if rewritten_question:
                     with st.expander("Retrieval query"):
                         st.caption(rewritten_question)
+            else:
+                st.markdown(message["content"])
 
     question = st.chat_input(
         "Ask VaultRAG a question..."
@@ -485,14 +549,17 @@ def display_chat():
                         "role": "assistant",
                         "content": error,
                         "sources": [],
+                        "citations": [],
                     }
                 )
 
             else:
                 answer = result["answer"]
                 sources = result.get("sources", [])
+                citations = result.get("citations", [])
 
-                st.markdown(answer)
+                st.markdown(link_citations(answer, citations))
+                display_citations(citations)
                 display_sources(sources)
 
                 rewritten_question = result.get(
@@ -508,10 +575,10 @@ def display_chat():
                         "role": "assistant",
                         "content": answer,
                         "sources": sources,
+                        "citations": citations,
                         "rewritten_question": rewritten_question,
                     }
                 )
-
 
 # --------------------------------------------------
 # Main application
