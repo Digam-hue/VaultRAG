@@ -410,3 +410,116 @@ def test_rag_works_without_query_rewriting_service():
 
     assert retrieval_service.questions[0][0] == question
     assert result["rewritten_question"] == question
+
+
+
+def test_rag_builds_citations_from_retrieved_evidence():
+    documents = [
+        {
+            "page_content": "Employees can carry forward 12 days.",
+            "metadata": {
+                "source": "HR/leave_policy.pdf",
+                "document_id": "doc-1",
+                "chunk_id": 4,
+                "page_number": 3,
+                "content_type": "page_text",
+            },
+        },
+        {
+            "page_content": "Leave requests use the employee portal.",
+            "metadata": {
+                "source": "HR/leave_policy.pdf",
+                "document_id": "doc-1",
+                "chunk_id": 5,
+                "page_number": 4,
+            },
+        },
+    ]
+
+    answer, citations = RAGService._build_citations(
+        answer="Employees can carry forward 12 days. [1]",
+        documents=documents,
+    )
+
+    assert answer == "Employees can carry forward 12 days. [1]"
+    assert len(citations) == 1
+
+    assert citations[0] == {
+        "citation_number": 1,
+        "source": "HR/leave_policy.pdf",
+        "document_id": "doc-1",
+        "chunk_id": 4,
+        "page_number": 3,
+        "slide_number": None,
+        "content_type": "page_text",
+        "excerpt": "Employees can carry forward 12 days.",
+    }
+
+
+def test_rag_removes_citations_not_present_in_retrieved_evidence():
+    documents = [
+        {
+            "page_content": "Employees can carry forward 12 days.",
+            "metadata": {
+                "source": "HR/leave_policy.pdf",
+                "document_id": "doc-1",
+                "chunk_id": 0,
+            },
+        }
+    ]
+
+    answer, citations = RAGService._build_citations(
+        answer="Employees can carry forward 12 days. [1] [99]",
+        documents=documents,
+    )
+
+    assert answer == "Employees can carry forward 12 days. [1]"
+    assert len(citations) == 1
+    assert citations[0]["citation_number"] == 1
+
+
+def test_rag_returns_only_citations_used_in_answer():
+    documents = [
+        {
+            "page_content": "Evidence one.",
+            "metadata": {
+                "source": "policy_one.txt",
+                "chunk_id": 0,
+            },
+        },
+        {
+            "page_content": "Evidence two.",
+            "metadata": {
+                "source": "policy_two.txt",
+                "chunk_id": 1,
+            },
+        },
+    ]
+
+    answer, citations = RAGService._build_citations(
+        answer="This is supported by the first source [1].",
+        documents=documents,
+    )
+
+    assert len(citations) == 1
+    assert citations[0]["source"] == "policy_one.txt"
+
+
+def test_rag_deduplicates_repeated_citation_markers():
+    documents = [
+        {
+            "page_content": "Evidence.",
+            "metadata": {
+                "source": "policy.txt",
+                "chunk_id": 0,
+            },
+        }
+    ]
+
+    answer, citations = RAGService._build_citations(
+        answer="The policy says this [1]. It also confirms this [1].",
+        documents=documents,
+    )
+
+    assert answer.count("[1]") == 2
+    assert len(citations) == 1
