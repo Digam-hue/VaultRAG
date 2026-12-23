@@ -28,6 +28,8 @@ class FakeRAGService:
         "bm25": 1,
         "combined": 1,
     },
+    "citations": [], 
+    "rewritten_question": "...",
         }
 
 
