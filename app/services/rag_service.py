@@ -7,8 +7,9 @@ from app.services.retrieval_service import RetrievalService
 from app.services.query_rewriting_service import QueryRewritingService
 
 
-CITATION_PATTERN = re.compile(r"\[(\d+)\]")
-
+CITATION_PATTERN = re.compile(
+    r"(?:\[|\u3010)(\d+)(?:\]|\u3011)"
+)
 
 class RAGService:
     """Coordinate query rewriting, retrieval and answer generation."""
@@ -60,7 +61,7 @@ class RAGService:
             citation_id = match.group(1)
 
             if citation_id in seen_ids:
-                return match.group(0)
+                return f"[{citation_id}]"
 
             return ""
 
