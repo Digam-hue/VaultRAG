@@ -42,9 +42,11 @@ pwdlib[argon2]>=0.2
 email-validator==2.4.0
 python-multipart==0.0.34
 rank-bm25==0.2.2
-sentence_transformers
-flashrank-0.2.10
+#we should maintain this in diff 
+# sentence_transformers
+# flashrank-0.2.10
 pypdf
 python-docx
 python-pptx
 # tiktoken
+streamlit>=1.40,<2
