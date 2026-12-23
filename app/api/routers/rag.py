@@ -41,13 +41,24 @@ class RetrievalCounts(BaseModel):
     bm25: int
     combined: int
 
+class Citation(BaseModel):
+    citation_number: int
+    source: str
+    document_id: str | None = None
+    chunk_id: int | None = None
+    page_number: int | None = None
+    slide_number: int | None = None
+    content_type: str | None = None
+    excerpt: str
+
+
 class RAGResponse(BaseModel):
     question: str
     rewritten_question: str
     answer: str
     sources: list[dict]
+    citations: list[Citation] = Field(default_factory=list)
     retrieval_counts: RetrievalCounts
-
 
 
 
