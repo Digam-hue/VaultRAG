@@ -438,7 +438,7 @@ def display_citations(citations):
         number = citation["citation_number"]
 
         st.markdown(
-            f' <a id="citation- {number} "></a>',
+            f' <a id="citation-{number}"></a>',
             unsafe_allow_html=True,
         )
 
