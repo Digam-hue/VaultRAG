@@ -25,6 +25,11 @@ from app.services.reranker_factory import (
 
 from app.services.query_rewriting_service import QueryRewritingService
 
+from app.api.authentication import CurrentUser
+from app.db.database import get_db
+from app.services.conversation_service import ConversationService
+from sqlalchemy.orm import Session
+
 router = APIRouter(
     prefix="/rag",
     tags=["RAG"],
@@ -35,7 +40,7 @@ class RAGRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     question: str = Field(min_length=1)
     top_k: int = Field(default=5, ge=1, le=20)
-
+    conversation_id: int | None = Field(default=None, gt=0)
 class RetrievalCounts(BaseModel):
     vector: int
     bm25: int
@@ -59,7 +64,7 @@ class RAGResponse(BaseModel):
     sources: list[dict]
     citations: list[Citation] = Field(default_factory=list)
     retrieval_counts: RetrievalCounts
-
+    conversation_id: int | None = None
 
 
 @lru_cache(maxsize=1)
@@ -108,18 +113,73 @@ def get_rag_service() -> RAGService:
         query_rewriting_service=query_rewriting_service,
     )
 
+
 @router.post("/ask", response_model=RAGResponse)
 def ask_question(
     request: RAGRequest,
     allowed_access_levels: AllowedAccessLevels,
+    current_user: CurrentUser,
+    db: Session = Depends(get_db),
     service: RAGService = Depends(get_rag_service),
 ):
-    try:
-        return service.ask(
-            question=request.question,
-            top_k=request.top_k,
-            allowed_access_levels=allowed_access_levels,
+    conversation_service = ConversationService(db)
+    conversation_history = None
+
+    # Load history only when a conversation ID is supplied.
+    if request.conversation_id is not None:
+        conversation_history = (
+            conversation_service.get_recent_history(
+                conversation_id=request.conversation_id,
+                user_id=current_user.id,
+                limit=8,
+            )
         )
+
+        if conversation_history is None:
+            raise HTTPException(
+                status_code=404,
+                detail="Conversation not found",
+            )
+
+    try:
+        # Preserve the existing stateless request behaviour.
+        if conversation_history is None:
+            result = service.ask(
+                question=request.question,
+                top_k=request.top_k,
+                allowed_access_levels=allowed_access_levels,
+            )
+        else:
+            result = service.ask(
+                question=request.question,
+                top_k=request.top_k,
+                allowed_access_levels=allowed_access_levels,
+                conversation_history=conversation_history,
+            )
+
+        # Save only after successful answer generation.
+        if request.conversation_id is not None:
+            conversation = conversation_service.save_exchange(
+                conversation_id=request.conversation_id,
+                user_id=current_user.id,
+                question=request.question,
+                answer=result["answer"],
+            )
+
+            if conversation is None:
+                raise HTTPException(
+                    status_code=404,
+                    detail="Conversation not found",
+                )
+
+            result["conversation_id"] = conversation.id
+        else:
+            result["conversation_id"] = None
+
+        return result
+
+    except HTTPException:
+        raise
 
     except ValueError as exc:
         raise HTTPException(
@@ -132,4 +192,3 @@ def ask_question(
             status_code=502,
             detail="RAG generation failed. Check server logs.",
         ) from exc
-
