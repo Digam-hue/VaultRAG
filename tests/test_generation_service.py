@@ -61,3 +61,42 @@ def test_generation_rejects_blank_question():
         assert False
     except ValueError as exc:
         assert str(exc) == "Question cannot be empty"
+        
+        
+
+def test_generation_uses_history_only_as_context():
+    provider = FakeLLMProvider()
+    service = GenerationService(provider)
+
+    history = [
+        {
+            "role": "user",
+            "content": "What is the annual leave policy?",
+        },
+        {
+            "role": "assistant",
+            "content": "Employees receive 30 days.",
+        },
+    ]
+
+    documents = [
+        {
+            "page_content": "Contractors receive 15 days of annual leave.",
+            "metadata": {
+                "source": "HR/contractor_policy.txt",
+            },
+        }
+    ]
+
+    service.generate_answer(
+        question="What about contractors?",
+        documents=documents,
+        conversation_history=history,
+    )
+
+    prompt = provider.prompts[0]
+
+    assert "What about contractors?" in prompt
+    assert "What is the annual leave policy?" in prompt
+    assert "Contractors receive 15 days" in prompt
+    assert "Previous assistant answers are NOT authoritative evidence" in prompt
