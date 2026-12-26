@@ -96,6 +96,8 @@ class RAGService:
         question: str,
         top_k: int = 5,
         allowed_access_levels: Sequence[str] | None = None,
+        conversation_history: list[dict] | None = None,
+
     ) -> dict:
         if not question.strip():
             raise ValueError("Question cannot be empty")
@@ -104,12 +106,19 @@ class RAGService:
         rewritten_question = original_question
 
         if self.query_rewriting_service is not None:
-            rewritten_question = (
-                self.query_rewriting_service.rewrite_query(
-                    original_question
+            if conversation_history is None:
+                rewritten_question = (
+                    self.query_rewriting_service.rewrite_query(
+                        original_question
+                    )
                 )
-            )
-
+            else:
+                rewritten_question = (
+                    self.query_rewriting_service.rewrite_query(
+                        original_question,
+                        conversation_history=conversation_history,
+                    )
+                )
         retrieval_results = self.retrieval_service.hybrid_search(
             question=rewritten_question,
             top_k=top_k,
@@ -120,10 +129,17 @@ class RAGService:
         bm25_results = retrieval_results["bm25_results"]
         fused_results = retrieval_results["fused_results"]
 
-        answer = self.generation_service.generate_answer(
-            question=original_question,
-            documents=fused_results,
-        )
+        if conversation_history is None:
+            answer = self.generation_service.generate_answer(
+                question=original_question,
+                documents=fused_results,
+            )
+        else:
+            answer = self.generation_service.generate_answer(
+                question=original_question,
+                documents=fused_results,
+                conversation_history=conversation_history,
+            )
 
         answer, citations = self._build_citations(
             answer=answer,
