@@ -85,3 +85,48 @@ def test_rejects_blank_question():
         assert False, "Expected ValueError"
     except ValueError as exc:
         assert str(exc) == "Question cannot be empty"
+
+
+def test_rewrites_follow_up_using_conversation_history():
+    llm = FakeLLMProvider(
+        response="annual leave policy for contractors"
+    )
+    service = QueryRewritingService(llm)
+
+    history = [
+        {
+            "role": "user",
+            "content": "What is the annual leave policy?",
+        },
+        {
+            "role": "assistant",
+            "content": "Employees can carry forward up to 12 days.",
+        },
+    ]
+
+    result = service.rewrite_query(
+        "What about contractors?",
+        conversation_history=history,
+    )
+
+    assert result == "annual leave policy for contractors"
+
+    prompt = llm.prompts[0]
+
+    assert "What is the annual leave policy?" in prompt
+    assert "What about contractors?" in prompt
+    assert "Previous conversation" in prompt
+
+
+def test_rewriter_works_without_conversation_history():
+    llm = FakeLLMProvider(
+        response="employee annual leave policy"
+    )
+    service = QueryRewritingService(llm)
+
+    result = service.rewrite_query(
+        "Tell me about annual leave"
+    )
+
+    assert result == "employee annual leave policy"
+    assert "No previous conversation." in llm.prompts[0]
