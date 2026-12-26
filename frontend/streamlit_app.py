@@ -72,6 +72,15 @@ if "user" not in st.session_state:
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
+if "conversations" not in st.session_state:
+    st.session_state.conversations = []
+
+if "conversation_id" not in st.session_state:
+    st.session_state.conversation_id = None
+
+if "loaded_conversation_id" not in st.session_state:
+    st.session_state.loaded_conversation_id = None
+
 
 def auth_headers():
     return {
@@ -80,9 +89,13 @@ def auth_headers():
 
 
 def clear_session():
+    """Clear authentication and all user-specific chat state."""
     st.session_state.token = None
     st.session_state.user = None
     st.session_state.messages = []
+    st.session_state.conversations = []
+    st.session_state.conversation_id = None
+    st.session_state.loaded_conversation_id = None
 
 
 def get_error_message(response):
@@ -91,6 +104,101 @@ def get_error_message(response):
         return payload.get("detail", response.text)
     except Exception:
         return response.text or "Request failed."
+
+
+# --------------------------------------------------
+# Conversation API
+# --------------------------------------------------
+
+def fetch_conversations():
+    """Fetch conversations belonging to the authenticated user."""
+    try:
+        response = httpx.get(
+            f"{API_BASE_URL}/conversations",
+            headers=auth_headers(),
+            timeout=REQUEST_TIMEOUT,
+        )
+
+        if response.status_code != 200:
+            return None, get_error_message(response)
+
+        return response.json(), None
+
+    except httpx.RequestError:
+        return None, "Cannot connect to FastAPI."
+
+
+def create_conversation():
+    """Create a new persistent conversation."""
+    try:
+        response = httpx.post(
+            f"{API_BASE_URL}/conversations",
+            headers=auth_headers(),
+            json={"title": "New chat"},
+            timeout=REQUEST_TIMEOUT,
+        )
+
+        if response.status_code != 201:
+            return None, get_error_message(response)
+
+        return response.json(), None
+
+    except httpx.RequestError:
+        return None, "Cannot connect to FastAPI."
+
+
+def load_conversation(conversation_id):
+    """Load persisted messages and replace the current UI history."""
+    try:
+        response = httpx.get(
+            f"{API_BASE_URL}/conversations/{conversation_id}/messages",
+            headers=auth_headers(),
+            timeout=REQUEST_TIMEOUT,
+        )
+
+        if response.status_code != 200:
+            return False, get_error_message(response)
+
+        saved_messages = response.json()
+
+        # The current API persists role/content only.
+        # Citation and source metadata are not available after reload.
+        st.session_state.messages = [
+            {
+                "role": message["role"],
+                "content": message["content"],
+                "sources": [],
+                "citations": [],
+                "rewritten_question": None,
+            }
+            for message in saved_messages
+        ]
+
+        st.session_state.conversation_id = conversation_id
+        st.session_state.loaded_conversation_id = conversation_id
+
+        return True, None
+
+    except httpx.RequestError:
+        return False, "Cannot connect to FastAPI."
+
+
+def delete_conversation(conversation_id):
+    """Delete a conversation owned by the authenticated user."""
+    try:
+        response = httpx.delete(
+            f"{API_BASE_URL}/conversations/{conversation_id}",
+            headers=auth_headers(),
+            timeout=REQUEST_TIMEOUT,
+        )
+
+        if response.status_code != 204:
+            return False, get_error_message(response)
+
+        return True, None
+
+    except httpx.RequestError:
+        return False, "Cannot connect to FastAPI."
 
 
 # --------------------------------------------------
@@ -125,6 +233,9 @@ def login_user(username, password):
 
         st.session_state.user = user_response.json()
         st.session_state.messages = []
+        st.session_state.conversations = []
+        st.session_state.conversation_id = None
+        st.session_state.loaded_conversation_id = None
 
         return True, "Login successful."
 
@@ -467,7 +578,8 @@ def display_citations(citations):
 # Chat
 # --------------------------------------------------
 
-def ask_question(question):
+
+def ask_question(question, conversation_id):
     try:
         response = httpx.post(
             f"{API_BASE_URL}/rag/ask",
@@ -475,6 +587,7 @@ def ask_question(question):
             json={
                 "question": question,
                 "top_k": 5,
+                "conversation_id": conversation_id,
             },
             timeout=REQUEST_TIMEOUT,
         )
@@ -491,6 +604,147 @@ def ask_question(question):
         )
 
 
+
+# --------------------------------------------------
+# Conversation sidebar
+# --------------------------------------------------
+
+def render_conversation_sidebar(user):
+    with st.sidebar:
+        st.title("🔐 VaultRAG")
+
+        st.caption(f"Signed in as **{user['username']}**")
+        st.caption(f"Role: **{user['role'].upper()}**")
+
+        st.divider()
+
+        # Fetch the latest conversation list.
+        conversations, error = fetch_conversations()
+
+        if error:
+            st.error(error)
+            conversations = st.session_state.conversations
+        else:
+            st.session_state.conversations = conversations
+
+        conversation_ids = {
+            conversation["id"]
+            for conversation in conversations
+        }
+
+        # Reset active chat if it no longer exists.
+        active_id = st.session_state.conversation_id
+
+        if active_id is not None and active_id not in conversation_ids:
+            st.session_state.conversation_id = None
+            st.session_state.loaded_conversation_id = None
+            st.session_state.messages = []
+
+        # Automatically restore the most recently updated chat.
+        if (
+            st.session_state.conversation_id is None
+            and conversations
+        ):
+            latest_id = conversations[0]["id"]
+
+            success, load_error = load_conversation(latest_id)
+
+            if not success:
+                st.error(load_error)
+
+        # Create a new persistent conversation.
+        if st.button(
+            "＋ New chat",
+            use_container_width=True,
+        ):
+            conversation, create_error = create_conversation()
+
+            if create_error:
+                st.error(create_error)
+            else:
+                st.session_state.conversation_id = conversation["id"]
+                st.session_state.loaded_conversation_id = conversation["id"]
+                st.session_state.messages = []
+
+                st.rerun()
+
+        st.divider()
+        st.subheader("Your conversations")
+
+        if not conversations:
+            st.caption("No saved conversations yet.")
+
+        for conversation in conversations:
+            conversation_id = conversation["id"]
+            title = conversation["title"]
+
+            is_active = (
+                conversation_id
+                == st.session_state.conversation_id
+            )
+
+            col_chat, col_delete = st.columns([5, 1])
+
+            with col_chat:
+                button_label = (
+                    f"● {title}"
+                    if is_active
+                    else title
+                )
+
+                if st.button(
+                    button_label,
+                    key=f"open_conversation_{conversation_id}",
+                    use_container_width=True,
+                    type="primary" if is_active else "secondary",
+                ):
+                    success, load_error = load_conversation(
+                        conversation_id
+                    )
+
+                    if success:
+                        st.rerun()
+                    else:
+                        st.error(load_error)
+
+            with col_delete:
+                if st.button(
+                    "🗑️",
+                    key=f"delete_conversation_{conversation_id}",
+                    help="Delete this conversation",
+                ):
+                    deleted, delete_error = delete_conversation(
+                        conversation_id
+                    )
+
+                    if not deleted:
+                        st.error(delete_error)
+                    else:
+                        if (
+                            st.session_state.conversation_id
+                            == conversation_id
+                        ):
+                            st.session_state.conversation_id = None
+                            st.session_state.loaded_conversation_id = None
+                            st.session_state.messages = []
+
+                        st.rerun()
+
+        st.divider()
+
+        # Keep the existing document upload feature unchanged.
+        upload_document()
+
+        st.divider()
+
+        if st.button(
+            "Logout",
+            use_container_width=True,
+        ):
+            clear_session()
+            st.rerun()
+
+
 def display_chat():
     st.title("VaultRAG")
     st.markdown(
@@ -500,7 +754,7 @@ def display_chat():
         unsafe_allow_html=True,
     )
 
-    # Display previous messages in this Streamlit session.
+    # Display messages loaded from the backend or added in this session.
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
             if message["role"] == "assistant":
@@ -520,66 +774,92 @@ def display_chat():
                 if rewritten_question:
                     with st.expander("Retrieval query"):
                         st.caption(rewritten_question)
+
             else:
                 st.markdown(message["content"])
 
-    question = st.chat_input(
-        "Ask VaultRAG a question..."
-    )
+    question = st.chat_input("Ask VaultRAG a question...")
 
-    if question:
-        st.session_state.messages.append(
-            {
-                "role": "user",
-                "content": question,
-            }
-        )
+    if not question:
+        return
 
-        with st.chat_message("user"):
-            st.markdown(question)
+    # Create a conversation if this is the user's first chat.
+    conversation_id = st.session_state.conversation_id
 
-        with st.chat_message("assistant"):
-            with st.spinner("Searching your documents..."):
-                result, error = ask_question(question)
+    if conversation_id is None:
+        conversation, error = create_conversation()
 
-            if error:
-                st.error(error)
+        if error:
+            st.error(error)
+            return
 
-                st.session_state.messages.append(
+        conversation_id = conversation["id"]
+        st.session_state.conversation_id = conversation_id
+        st.session_state.loaded_conversation_id = conversation_id
+
+        st.session_state.conversations.insert(0, conversation)
+
+    with st.chat_message("user"):
+        st.markdown(question)
+
+    with st.chat_message("assistant"):
+        with st.spinner("Searching your documents..."):
+            result, error = ask_question(
+                question=question,
+                conversation_id=conversation_id,
+            )
+
+        if error:
+            st.error(error)
+
+            # Keep the failed attempt visible in this UI session.
+            # The backend does not persist failed RAG requests.
+            st.session_state.messages.extend(
+                [
+                    {
+                        "role": "user",
+                        "content": question,
+                    },
                     {
                         "role": "assistant",
                         "content": error,
                         "sources": [],
                         "citations": [],
-                    }
-                )
+                    },
+                ]
+            )
 
-            else:
-                answer = result["answer"]
-                sources = result.get("sources", [])
-                citations = result.get("citations", [])
+        else:
+            answer = result["answer"]
+            sources = result.get("sources", [])
+            citations = result.get("citations", [])
+            rewritten_question = result.get("rewritten_question")
 
-                st.markdown(link_citations(answer, citations))
-                display_citations(citations)
-                display_sources(sources)
+            st.markdown(link_citations(answer, citations))
+            display_citations(citations)
+            display_sources(sources)
 
-                rewritten_question = result.get(
-                    "rewritten_question"
-                )
+            if rewritten_question:
+                with st.expander("Retrieval query"):
+                    st.caption(rewritten_question)
 
-                if rewritten_question:
-                    with st.expander("Retrieval query"):
-                        st.caption(rewritten_question)
-
-                st.session_state.messages.append(
+            # FastAPI has already persisted this exchange.
+            # Add it locally once; do not save it again from Streamlit.
+            st.session_state.messages.extend(
+                [
+                    {
+                        "role": "user",
+                        "content": question,
+                    },
                     {
                         "role": "assistant",
                         "content": answer,
                         "sources": sources,
                         "citations": citations,
                         "rewritten_question": rewritten_question,
-                    }
-                )
+                    },
+                ]
+            )
 
 # --------------------------------------------------
 # Main application
@@ -612,41 +892,8 @@ def main():
         return
 
     user = st.session_state.user
-
-    # Sidebar
-    with st.sidebar:
-        st.title("🔐 VaultRAG")
-
-        st.caption(
-            f"Signed in as **{user['username']}**"
-        )
-
-        st.caption(
-            f"Role: **{user['role'].upper()}**"
-        )
-
-        st.divider()
-
-        if st.button(
-            "＋ New chat",
-            use_container_width=True,
-        ):
-            st.session_state.messages = []
-            st.rerun()
-
-        st.divider()
-
-        upload_document()
-
-        st.divider()
-
-        if st.button(
-            "Logout",
-            use_container_width=True,
-        ):
-            clear_session()
-            st.rerun()
-
+    
+    render_conversation_sidebar(user)
     display_chat()
 
 
