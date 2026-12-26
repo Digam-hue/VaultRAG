@@ -523,3 +523,61 @@ def test_rag_deduplicates_repeated_citation_markers():
 
     assert answer.count("[1]") == 2
     assert len(citations) == 1
+
+def test_rag_passes_history_to_rewriter_and_generator():
+    class HistoryRewriter:
+        def __init__(self):
+            self.history = None
+
+        def rewrite_query(self, question, conversation_history=None):
+            self.history = conversation_history
+            return "annual leave policy for contractors"
+
+    class HistoryGenerator:
+        def __init__(self):
+            self.history = None
+
+        def generate_answer(
+            self,
+            question,
+            documents,
+            conversation_history=None,
+        ):
+            self.history = conversation_history
+            return "Contractors receive 15 days. [1]"
+
+    history = [
+        {
+            "role": "user",
+            "content": "What is the annual leave policy?",
+        },
+        {
+            "role": "assistant",
+            "content": "Employees receive 30 days.",
+        },
+    ]
+
+    retrieval = FakeRetrievalService()
+    rewriter = HistoryRewriter()
+    generator = HistoryGenerator()
+
+    service = RAGService(
+        retrieval_service=retrieval,
+        generation_service=generator,
+        query_rewriting_service=rewriter,
+    )
+
+    service.ask(
+        question="What about contractors?",
+        conversation_history=history,
+        allowed_access_levels=["public"],
+    )
+
+    assert rewriter.history == history
+    assert generator.history == history
+
+    assert retrieval.questions[0][0] == (
+        "annual leave policy for contractors"
+    )
+
+    assert retrieval.received_access_levels == ["public"]
