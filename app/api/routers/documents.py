@@ -9,12 +9,13 @@ from app.api.routers.ingestion import get_indexing_service
 from app.services.indexing_service import IndexingService
 from app.db.models import User
 from app.core.document_paths import validate_document_source
-
+import logging
 
 router = APIRouter(
     prefix="/admin/documents",
     tags=["Admin - Document Management"],
 )
+logger = logging.getLogger(__name__)
 
 AdminUser = Annotated[User, Depends(require_admin)]
 
@@ -95,8 +96,28 @@ def delete_document(
             detail=str(exc),
         ) from exc
 
-    deleted_count = service.delete_document_by_source(source)
+    try:
+        deleted_count = service.delete_document_by_source(source)
 
+    except ValueError as exc:
+        raise HTTPException(
+            status_code=400,
+            detail=str(exc),
+        ) from exc
+
+    except Exception as exc:
+        logger.exception(
+            "Document deletion failed for source: %s",
+            source,
+        )
+
+        raise HTTPException(
+            status_code=500,
+            detail=(
+                "Document deletion could not be completed. "
+                "Check server logs for details."
+            ),
+        ) from exc
     if deleted_count == 0:
         raise HTTPException(
             status_code=404,
