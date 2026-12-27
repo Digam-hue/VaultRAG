@@ -4,6 +4,9 @@ from app.core.config import IngestionConfig
 from app.ingestion.models import Document
 from app.services.indexing_service import IndexingService
 from app.services.ingestion_service import IngestionService
+from types import SimpleNamespace
+
+import pytest
 
 class FakeIngestionService:
     def __init__(self):
@@ -155,3 +158,122 @@ def test_ingestion_preserves_nested_source_with_recursive_chunks(tmp_path):
     assert [
         doc.metadata["chunk_id"] for doc in documents
     ] == list(range(len(documents)))
+
+class FakeDeletionVectorStore:
+    def __init__(
+        self,
+        document_id="doc-123",
+        deleted_count=3,
+        raise_on_delete=False,
+    ):
+        self.document_id = document_id
+        self.deleted_count = deleted_count
+        self.raise_on_delete = raise_on_delete
+        self.deleted_ids = []
+
+    def get_document_id_by_source(self, source):
+        return self.document_id
+
+    def delete_document(self, document_id):
+        if self.raise_on_delete:
+            raise RuntimeError("Chroma deletion failed")
+
+        self.deleted_ids.append(document_id)
+        return self.deleted_count
+
+
+def create_deletion_service(documents_dir, vector_store):
+    return IndexingService(
+        ingestion_service=SimpleNamespace(
+            documents_dir=documents_dir,
+        ),
+        embedding_service=object(),
+        vector_store=vector_store,
+    )
+
+
+def test_delete_document_removes_original_file_and_chroma_chunks(tmp_path):
+    document_path = tmp_path / "HR" / "policy.txt"
+    document_path.parent.mkdir(parents=True)
+    document_path.write_text("Annual leave policy")
+
+    vector_store = FakeDeletionVectorStore()
+
+    service = create_deletion_service(tmp_path, vector_store)
+
+    deleted_count = service.delete_document_by_source(
+        "HR/policy.txt"
+    )
+
+    assert deleted_count == 3
+    assert not document_path.exists()
+    assert vector_store.deleted_ids == ["doc-123"]
+
+
+def test_delete_document_restores_file_when_chroma_deletion_fails(
+    tmp_path,
+):
+    document_path = tmp_path / "HR" / "policy.txt"
+    document_path.parent.mkdir(parents=True)
+    document_path.write_text("Annual leave policy")
+
+    vector_store = FakeDeletionVectorStore(
+        raise_on_delete=True,
+    )
+
+    service = create_deletion_service(tmp_path, vector_store)
+
+    with pytest.raises(
+        RuntimeError,
+        match="Chroma deletion failed",
+    ):
+        service.delete_document_by_source("HR/policy.txt")
+
+    assert document_path.is_file()
+    assert document_path.read_text() == "Annual leave policy"
+
+
+def test_delete_unknown_document_does_not_remove_original_file(
+    tmp_path,
+):
+    document_path = tmp_path / "HR" / "policy.txt"
+    document_path.parent.mkdir(parents=True)
+    document_path.write_text("Annual leave policy")
+
+    vector_store = FakeDeletionVectorStore(
+        document_id=None,
+    )
+
+    service = create_deletion_service(tmp_path, vector_store)
+
+    deleted_count = service.delete_document_by_source(
+        "HR/policy.txt"
+    )
+
+    assert deleted_count == 0
+    assert document_path.is_file()
+    assert vector_store.deleted_ids == []
+
+
+def test_delete_document_rejects_symlink(tmp_path):
+    documents_dir = tmp_path / "documents"
+    documents_dir.mkdir()
+
+    outside_file = tmp_path / "outside.txt"
+    outside_file.write_text("Do not delete")
+
+    hr_dir = documents_dir / "HR"
+    hr_dir.mkdir()
+
+    link_path = hr_dir / "policy.txt"
+    link_path.symlink_to(outside_file)
+
+    vector_store = FakeDeletionVectorStore()
+    service = create_deletion_service(documents_dir, vector_store)
+
+    with pytest.raises(ValueError, match="symlinks"):
+        service.delete_document_by_source("HR/policy.txt")
+
+    assert outside_file.exists()
+    assert link_path.is_symlink()
+    assert vector_store.deleted_ids == []
