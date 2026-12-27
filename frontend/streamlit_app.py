@@ -183,6 +183,65 @@ def load_conversation(conversation_id):
         return False, "Cannot connect to FastAPI."
 
 
+def fetch_admin_documents():
+    """Fetch all indexed documents. Admin authorization is enforced by FastAPI."""
+    try:
+        response = httpx.get(
+            f"{API_BASE_URL}/admin/documents",
+            headers=auth_headers(),
+            timeout=REQUEST_TIMEOUT,
+        )
+
+        if response.status_code != 200:
+            return None, get_error_message(response)
+
+        return response.json(), None
+
+    except httpx.RequestError:
+        return None, "Cannot connect to FastAPI."
+
+
+def update_admin_document_access(source, access_level):
+    """Update the access level of an indexed document."""
+    try:
+        response = httpx.patch(
+            f"{API_BASE_URL}/admin/documents/access",
+            headers=auth_headers(),
+            json={
+                "source": source,
+                "access_level": access_level,
+            },
+            timeout=REQUEST_TIMEOUT,
+        )
+
+        if response.status_code != 200:
+            return None, get_error_message(response)
+
+        return response.json(), None
+
+    except httpx.RequestError:
+        return None, "Cannot connect to FastAPI."
+
+
+def delete_admin_document(source):
+    """Permanently delete an original document and its indexed chunks."""
+    try:
+        response = httpx.delete(
+            f"{API_BASE_URL}/admin/documents",
+            headers=auth_headers(),
+            params={"source": source},
+            timeout=REQUEST_TIMEOUT,
+        )
+
+        if response.status_code != 200:
+            return None, get_error_message(response)
+
+        return response.json(), None
+
+    except httpx.RequestError:
+        return None, "Cannot connect to FastAPI."
+
+
 def delete_conversation(conversation_id):
     """Delete a conversation owned by the authenticated user."""
     try:
@@ -467,6 +526,151 @@ def upload_document():
                 st.error(
                     "Cannot connect to the FastAPI backend."
                 )
+
+
+def render_admin_document_management(user):
+    """Render document-management controls for administrators only."""
+
+    if user["role"] != "admin":
+        return
+
+    with st.expander("⚙️ Admin Document Management"):
+
+        notice = st.session_state.pop(
+            "admin_document_notice",
+            None,
+        )
+
+        if notice:
+            st.success(notice)
+
+        st.caption(
+            "View indexed documents, update permissions, "
+            "or permanently delete documents."
+        )
+
+        documents, error = fetch_admin_documents()
+
+        if error:
+            st.error(error)
+            return
+
+        if not documents:
+            st.info("No indexed documents found.")
+            return
+
+        st.write(f"**Indexed documents:** {len(documents)}")
+
+        for document in documents:
+            source = document["source"]
+            access_level = document["access_level"]
+            chunks_count = document["chunks_count"]
+
+            with st.expander(
+                f"📄 {source} | {chunks_count} chunks"
+            ):
+                st.caption(f"Source: {source}")
+                st.write(f"**Current access:** {access_level}")
+                st.write(f"**Indexed chunks:** {chunks_count}")
+
+                if document.get("content_hash"):
+                    st.caption(
+                        f"Content hash: {document['content_hash']}"
+                    )
+
+                st.divider()
+
+                # --------------------------------------
+                # Update access level
+                # --------------------------------------
+
+                st.markdown("**Change document permissions**")
+
+                with st.form(
+                    key=f"access_form_{source}"
+                ):
+                    new_access_level = st.selectbox(
+                        "Access level",
+                        options=["public", "hr"],
+                        index=["public", "hr"].index(access_level),
+                        key=f"access_select_{source}",
+                    )
+
+                    update_submitted = st.form_submit_button(
+                        "Update access level"
+                    )
+
+                if update_submitted:
+
+                    if new_access_level == access_level:
+                        st.info("The access level is already set to this value.")
+
+                    else:
+                        with st.spinner("Updating document permissions..."):
+                            result, update_error = (
+                                update_admin_document_access(
+                                    source,
+                                    new_access_level,
+                                )
+                            )
+
+                        if update_error:
+                            st.error(update_error)
+
+                        else:
+                            st.session_state["admin_document_notice"] = (
+                                f"Access updated for {source}: "
+                                f"{new_access_level}."
+                            )
+                            st.rerun()
+
+                st.divider()
+
+                # --------------------------------------
+                # Permanent document deletion
+                # --------------------------------------
+
+                st.markdown("**Permanently delete document**")
+
+                st.warning(
+                    "This removes the original stored file and "
+                    "its indexed Chroma chunks. This operation "
+                    "cannot normally be undone."
+                )
+
+                confirm_delete = st.checkbox(
+                    f"I understand that {source} will be permanently deleted.",
+                    key=f"confirm_delete_{source}",
+                )
+
+                if st.button(
+                    "🗑️ Permanently delete document",
+                    key=f"delete_document_{source}",
+                    disabled=not confirm_delete,
+                    type="primary",
+                ):
+                    with st.spinner("Deleting document and indexed chunks..."):
+                        result, delete_error = delete_admin_document(
+                            source
+                        )
+
+                    if delete_error:
+                        st.error(delete_error)
+
+                    else:
+                        chunks = result["chunks_affected"]
+
+                        st.session_state.pop(
+                            f"confirm_delete_{source}",
+                            None,
+                        )
+
+                        st.session_state["admin_document_notice"] = (
+                            f"Successfully deleted {source} "
+                            f"and {chunks} indexed chunks."
+                        )
+
+                        st.rerun()
 
 
 # --------------------------------------------------
@@ -894,6 +1098,7 @@ def main():
     user = st.session_state.user
     
     render_conversation_sidebar(user)
+    render_admin_document_management(user)
     display_chat()
 
 
