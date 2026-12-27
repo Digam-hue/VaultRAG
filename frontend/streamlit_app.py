@@ -528,150 +528,143 @@ def upload_document():
                 )
 
 
+
 def render_admin_document_management(user):
     """Render document-management controls for administrators only."""
 
     if user["role"] != "admin":
         return
 
-    with st.expander("⚙️ Admin Document Management"):
+    st.divider()
+    st.subheader("⚙️ Admin Document Management")
 
-        notice = st.session_state.pop(
-            "admin_document_notice",
-            None,
-        )
+    notice = st.session_state.pop(
+        "admin_document_notice",
+        None,
+    )
 
-        if notice:
-            st.success(notice)
+    if notice:
+        st.success(notice)
 
-        st.caption(
-            "View indexed documents, update permissions, "
-            "or permanently delete documents."
-        )
+    st.caption(
+        "View indexed documents, update permissions, "
+        "or permanently delete documents."
+    )
 
-        documents, error = fetch_admin_documents()
+    documents, error = fetch_admin_documents()
 
-        if error:
-            st.error(error)
-            return
+    if error:
+        st.error(error)
+        return
 
-        if not documents:
-            st.info("No indexed documents found.")
-            return
+    if not documents:
+        st.info("No indexed documents found.")
+        return
 
-        st.write(f"**Indexed documents:** {len(documents)}")
+    st.write(f"**Indexed documents:** {len(documents)}")
 
-        for document in documents:
-            source = document["source"]
-            access_level = document["access_level"]
-            chunks_count = document["chunks_count"]
+    for document in documents:
+        source = document["source"]
+        access_level = document["access_level"]
+        chunks_count = document["chunks_count"]
 
-            with st.expander(
-                f"📄 {source} | {chunks_count} chunks"
-            ):
-                st.caption(f"Source: {source}")
-                st.write(f"**Current access:** {access_level}")
-                st.write(f"**Indexed chunks:** {chunks_count}")
+        # Each document gets its own expander.
+        # There is no outer expander.
+        with st.expander(
+            f"📄 {source} | {chunks_count} chunks"
+        ):
+            st.caption(f"Source: {source}")
+            st.write(f"**Current access:** {access_level}")
+            st.write(f"**Indexed chunks:** {chunks_count}")
 
-                if document.get("content_hash"):
-                    st.caption(
-                        f"Content hash: {document['content_hash']}"
-                    )
-
-                st.divider()
-
-                # --------------------------------------
-                # Update access level
-                # --------------------------------------
-
-                st.markdown("**Change document permissions**")
-
-                with st.form(
-                    key=f"access_form_{source}"
-                ):
-                    new_access_level = st.selectbox(
-                        "Access level",
-                        options=["public", "hr"],
-                        index=["public", "hr"].index(access_level),
-                        key=f"access_select_{source}",
-                    )
-
-                    update_submitted = st.form_submit_button(
-                        "Update access level"
-                    )
-
-                if update_submitted:
-
-                    if new_access_level == access_level:
-                        st.info("The access level is already set to this value.")
-
-                    else:
-                        with st.spinner("Updating document permissions..."):
-                            result, update_error = (
-                                update_admin_document_access(
-                                    source,
-                                    new_access_level,
-                                )
-                            )
-
-                        if update_error:
-                            st.error(update_error)
-
-                        else:
-                            st.session_state["admin_document_notice"] = (
-                                f"Access updated for {source}: "
-                                f"{new_access_level}."
-                            )
-                            st.rerun()
-
-                st.divider()
-
-                # --------------------------------------
-                # Permanent document deletion
-                # --------------------------------------
-
-                st.markdown("**Permanently delete document**")
-
-                st.warning(
-                    "This removes the original stored file and "
-                    "its indexed Chroma chunks. This operation "
-                    "cannot normally be undone."
+            if document.get("content_hash"):
+                st.caption(
+                    f"Content hash: {document['content_hash']}"
                 )
 
-                confirm_delete = st.checkbox(
-                    f"I understand that {source} will be permanently deleted.",
-                    key=f"confirm_delete_{source}",
+            st.divider()
+
+            # Update access level
+            st.markdown("**Change document permissions**")
+
+            with st.form(key=f"access_form_{source}"):
+                new_access_level = st.selectbox(
+                    "Access level",
+                    options=["public", "hr"],
+                    index=["public", "hr"].index(access_level),
+                    key=f"access_select_{source}",
                 )
 
-                if st.button(
-                    "🗑️ Permanently delete document",
-                    key=f"delete_document_{source}",
-                    disabled=not confirm_delete,
-                    type="primary",
-                ):
-                    with st.spinner("Deleting document and indexed chunks..."):
-                        result, delete_error = delete_admin_document(
-                            source
+                update_submitted = st.form_submit_button(
+                    "Update access level"
+                )
+
+            if update_submitted:
+                if new_access_level == access_level:
+                    st.info(
+                        "The access level is already set to this value."
+                    )
+                else:
+                    with st.spinner("Updating permissions..."):
+                        result, update_error = (
+                            update_admin_document_access(
+                                source,
+                                new_access_level,
+                            )
                         )
 
-                    if delete_error:
-                        st.error(delete_error)
-
+                    if update_error:
+                        st.error(update_error)
                     else:
-                        chunks = result["chunks_affected"]
-
-                        st.session_state.pop(
-                            f"confirm_delete_{source}",
-                            None,
-                        )
-
                         st.session_state["admin_document_notice"] = (
-                            f"Successfully deleted {source} "
-                            f"and {chunks} indexed chunks."
+                            f"Access updated for {source}: "
+                            f"{new_access_level}."
                         )
-
                         st.rerun()
 
+            st.divider()
+
+            # Permanent deletion
+            st.markdown("**Permanently delete document**")
+
+            st.warning(
+                "This removes the original stored file and "
+                "its indexed Chroma chunks. This operation "
+                "cannot normally be undone."
+            )
+
+            confirm_delete = st.checkbox(
+                f"I understand that {source} will be permanently deleted.",
+                key=f"confirm_delete_{source}",
+            )
+
+            if st.button(
+                "🗑️ Permanently delete document",
+                key=f"delete_document_{source}",
+                disabled=not confirm_delete,
+                type="primary",
+            ):
+                with st.spinner("Deleting document and indexed chunks..."):
+                    result, delete_error = delete_admin_document(
+                        source
+                    )
+
+                if delete_error:
+                    st.error(delete_error)
+                else:
+                    chunks = result["chunks_affected"]
+
+                    st.session_state.pop(
+                        f"confirm_delete_{source}",
+                        None,
+                    )
+
+                    st.session_state["admin_document_notice"] = (
+                        f"Successfully deleted {source} "
+                        f"and {chunks} indexed chunks."
+                    )
+
+                    st.rerun()
 
 # --------------------------------------------------
 # Source display
