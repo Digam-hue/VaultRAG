@@ -5,6 +5,8 @@ from app.services.embedding_service import EmbeddingService
 from app.services.ingestion_service import IngestionService
 from app.vectorstore.base import VectorStore
 from app.core.document_paths import validate_document_source
+from uuid import uuid4
+from app.core.document_paths import resolve_document_path
 
 
 class IndexingService:
@@ -73,11 +75,90 @@ class IndexingService:
         )
 
     def delete_document_by_source(self, source: str) -> int:
+        """
+        Permanently delete one indexed document and its original file.
+
+        The original file is temporarily quarantined so it can be
+        restored if Chroma deletion fails.
+        """
         source = validate_document_source(source)
 
+        # Resolve the exact document using its complete relative path.
         document_id = self.vector_store.get_document_id_by_source(source)
 
         if document_id is None:
             return 0
 
-        return self.vector_store.delete_document(document_id)
+        documents_dir = self.ingestion_service.documents_dir.resolve()
+
+        # Reject symlinks in any component of the requested path.
+        candidate = documents_dir
+
+        for part in source.split("/"):
+            candidate = candidate / part
+
+            if candidate.is_symlink():
+                raise ValueError(
+                    "Document paths containing symlinks cannot be deleted"
+                )
+
+        file_path = resolve_document_path(documents_dir, source)
+
+        if file_path.exists() and not file_path.is_file():
+            raise ValueError("The document path is not a file")
+
+        quarantine_path = None
+
+        # Move the original file temporarily, on the same filesystem.
+        if file_path.is_file():
+            quarantine_path = file_path.with_name(
+                f".{file_path.name}.{uuid4().hex}.deleting"
+            )
+
+            file_path.replace(quarantine_path)
+
+        try:
+            deleted_count = self.vector_store.delete_document(document_id)
+
+        except Exception:
+            # Chroma deletion failed: attempt to restore the original file.
+            if quarantine_path is not None and quarantine_path.exists():
+                try:
+                    quarantine_path.replace(file_path)
+                except OSError as restore_error:
+                    raise RuntimeError(
+                        "Chroma deletion failed and the original file "
+                        "could not be restored from quarantine."
+                    ) from restore_error
+
+            raise
+
+        # No chunks were deleted. Restore the original file, if present.
+        if deleted_count == 0:
+            if quarantine_path is not None and quarantine_path.exists():
+                quarantine_path.replace(file_path)
+
+            return 0
+
+        # Chroma deletion succeeded. Permanently remove the quarantined file.
+        if quarantine_path is not None:
+            try:
+                quarantine_path.unlink()
+
+            except OSError as cleanup_error:
+                # Preserve the original file if permanent cleanup fails.
+                try:
+                    quarantine_path.replace(file_path)
+                except OSError as restore_error:
+                    raise RuntimeError(
+                        "Chunks were deleted, but the original file "
+                        "could not be removed or restored."
+                    ) from restore_error
+
+                raise RuntimeError(
+                    "Indexed chunks were deleted, but the original file "
+                    "could not be permanently removed. The original file "
+                    "was restored and must be re-indexed if needed."
+                ) from cleanup_error
+
+        return deleted_count
