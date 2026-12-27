@@ -80,7 +80,11 @@ if "conversation_id" not in st.session_state:
 
 if "loaded_conversation_id" not in st.session_state:
     st.session_state.loaded_conversation_id = None
-
+    
+if "active_view" not in st.session_state:
+    st.session_state.active_view = "chat"
+    
+    
 
 def auth_headers():
     return {
@@ -96,6 +100,7 @@ def clear_session():
     st.session_state.conversations = []
     st.session_state.conversation_id = None
     st.session_state.loaded_conversation_id = None
+    st.session_state.active_view = "chat"
 
 
 def get_error_message(response):
@@ -813,6 +818,29 @@ def render_conversation_sidebar(user):
         st.caption(f"Signed in as **{user['username']}**")
         st.caption(f"Role: **{user['role'].upper()}**")
 
+        # Admin-only navigation
+        if user["role"] == "admin":
+
+            if st.session_state.active_view == "chat":
+                if st.button(
+                    "⚙️ Manage Documents",
+                    key="open_admin_documents",
+                    use_container_width=True,
+                    type="primary",
+                ):
+                    st.session_state.active_view = "admin"
+                    st.rerun()
+
+            else:
+                if st.button(
+                    "💬 Back to Chat",
+                    key="back_to_chat",
+                    use_container_width=True,
+                    type="primary",
+                ):
+                    st.session_state.active_view = "chat"
+                    st.rerun()
+
         st.divider()
 
         # Fetch the latest conversation list.
@@ -1090,9 +1118,18 @@ def main():
 
     user = st.session_state.user
     
+
+    # Prevent non-admin users from accessing the admin view.
+    if user["role"] != "admin":
+        st.session_state.active_view = "chat"
+
     render_conversation_sidebar(user)
-    render_admin_document_management(user)
-    display_chat()
+
+    if st.session_state.active_view == "admin":
+        render_admin_document_management(user)
+
+    else:
+        display_chat()
 
 
 if __name__ == "__main__":
