@@ -2,14 +2,20 @@
 from collections.abc import Sequence
 
 from app.llm.base import LLMProvider
-
+from app.security.output_guardrails import OutputGuardrails
 
 class GenerationService:
     """Generate answers grounded in retrieved document chunks."""
 
-    def __init__(self, llm_provider: LLMProvider) -> None:
+    def __init__(
+    self,
+    llm_provider: LLMProvider,
+    output_guardrails: OutputGuardrails | None = None,
+) -> None:
         self.llm_provider = llm_provider
-
+        self.output_guardrails = (
+            output_guardrails or OutputGuardrails()
+        )
     def generate_answer(
         self,
         question: str,
@@ -20,7 +26,7 @@ class GenerationService:
             raise ValueError("Question cannot be empty")
 
         if not documents:
-            return (
+            return self.output_guardrails.validate_answer(
                 "I don't have enough information in the available "
                 "documents to answer that question."
             )
@@ -49,7 +55,7 @@ class GenerationService:
             )
 
         if not context_parts:
-            return (
+            return self.output_guardrails.validate_answer(
                 "I don't have enough information in the available "
                 "documents to answer that question."
             )
@@ -112,4 +118,8 @@ Answer:
 """
 
 
-        return self.llm_provider.generate(prompt)
+        generated_answer = self.llm_provider.generate(prompt)
+
+        return self.output_guardrails.validate_answer(
+            generated_answer
+        )
