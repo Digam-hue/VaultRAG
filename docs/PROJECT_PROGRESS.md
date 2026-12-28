@@ -275,3 +275,16 @@ Not included in this day:
 Next task:
 Expose access-level configuration through the FastAPI API
 and document the manual testing workflow in /docs.
+
+
+## Phase 2 — Batch 2: Output Guardrails
+
+- [x] Added provider-independent output validation.
+- [x] Added response type and empty-output checks.
+- [x] Added maximum response length enforcement.
+- [x] Added Unicode control-character validation.
+- [x] Integrated guardrails into GenerationService.
+- [x] Validated no-evidence fallback responses.
+- [x] Retained citation validation in RAGService.
+- [x] Added unit and integration tests.
+- [x] Verified safe API error handling.

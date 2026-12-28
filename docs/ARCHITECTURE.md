@@ -280,3 +280,20 @@ Current limitation:
 The permission filter is available internally but is not yet
 exposed through the FastAPI request models and routers.
 Authentication and role-based authorization are not implemented.
+
+## Output Guardrails
+
+Generated answers pass through an application-level validation
+layer before being returned to the client.
+
+Checks include:
+- String type validation.
+- Empty and whitespace-only response rejection.
+- Maximum response length.
+- Unsupported control-character rejection.
+- Newlines and tabs remain supported.
+
+Citation validation is handled separately by RAGService.
+Only citation IDs corresponding to retrieved evidence are retained.
+
+Invalid generated output causes the RAG request to fail safely.

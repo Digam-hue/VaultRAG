@@ -93,3 +93,21 @@ depending on Groq. This allows the LLM provider to be replaced later.
 Grounded generation:
 The generation service instructs the LLM to answer only from retrieved
 context and avoid unsupported claims.
+
+## Decision — Application-Level Output Guardrails
+
+Decision:
+Validate generated answers before returning them to clients.
+
+Reasons:
+- Prevent malformed or empty model responses.
+- Enforce a predictable maximum response size.
+- Reject unsupported control characters.
+- Keep output validation independent of the LLM provider.
+
+Citation integrity remains a separate responsibility of RAGService.
+
+Trade-offs:
+- Invalid responses are rejected rather than automatically repaired.
+- Basic validation does not establish factual correctness or faithfulness.
+- Semantic verification requires additional evaluation and security layers.
