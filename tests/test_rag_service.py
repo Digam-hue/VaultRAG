@@ -1,5 +1,6 @@
 
 import pytest
+from app.security.output_guardrails import OutputGuardrailError
 
 from app.services.rag_service import RAGService
 from app.services.generation_service import GenerationService
@@ -581,3 +582,53 @@ def test_rag_passes_history_to_rewriter_and_generator():
     )
 
     assert retrieval.received_access_levels == ["public"]
+
+
+
+class InvalidOutputLLM:
+    def generate(self, prompt: str) -> str:
+        return "Generated answer with invalid control character.\x00"
+
+
+def test_rag_rejects_invalid_generated_answer():
+    retrieval = FakeRetrievalService()
+
+    generation = GenerationService(
+        llm_provider=InvalidOutputLLM()
+    )
+
+    service = RAGService(
+        retrieval_service=retrieval,
+        generation_service=generation,
+    )
+
+    with pytest.raises(OutputGuardrailError):
+        service.ask(
+            question="What is the leave policy?",
+            allowed_access_levels=["public"],
+        )
+        
+def test_invalid_citations_are_removed():
+    documents = [
+        {
+            "page_content": "Employees receive 30 days of leave.",
+            "metadata": {
+                "source": "HR/leave_policy.txt",
+            },
+        }
+    ]
+
+    answer = (
+        "Employees receive 30 days of leave [1]. "
+        "Another claim has invalid citation [99]."
+    )
+
+    validated_answer, citations = RAGService._build_citations(
+        answer=answer,
+        documents=documents,
+    )
+
+    assert "[1]" in validated_answer
+    assert "[99]" not in validated_answer
+    assert len(citations) == 1
+    assert citations[0]["source"] == "HR/leave_policy.txt"

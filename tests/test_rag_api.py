@@ -169,3 +169,35 @@ def test_rag_hides_unexpected_error_details():
         "RAG generation failed. Check server logs."
     )
     assert "credentials" not in response.json()["detail"]
+    
+    
+    
+def test_rag_returns_safe_error_for_invalid_generated_output():
+    authenticate_as("public")
+
+    class InvalidOutputService:
+        def ask(self, question, top_k=5, allowed_access_levels=None):
+            from app.security.output_guardrails import (
+                OutputGuardrailError,
+            )
+
+            raise OutputGuardrailError(
+                "Internal generated-output validation detail"
+            )
+
+    app.dependency_overrides[get_rag_service] = (
+        lambda: InvalidOutputService()
+    )
+
+    response = client.post(
+        "/rag/ask",
+        json={"question": "What is the leave policy?"},
+    )
+
+    assert response.status_code == 502
+
+    assert response.json()["detail"] == (
+        "RAG generation failed. Check server logs."
+    )
+
+    assert "Internal generated-output" not in response.json()["detail"]

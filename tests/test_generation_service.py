@@ -1,5 +1,7 @@
-from app.services.generation_service import GenerationService
+import pytest
 
+from app.security.output_guardrails import OutputGuardrailError
+from app.services.generation_service import GenerationService
 
 class FakeLLMProvider:
     def __init__(self):
@@ -67,7 +69,6 @@ def test_generation_rejects_blank_question():
 def test_generation_uses_history_only_as_context():
     provider = FakeLLMProvider()
     service = GenerationService(provider)
-
     history = [
         {
             "role": "user",
@@ -78,7 +79,6 @@ def test_generation_uses_history_only_as_context():
             "content": "Employees receive 30 days.",
         },
     ]
-
     documents = [
         {
             "page_content": "Contractors receive 15 days of annual leave.",
@@ -87,15 +87,13 @@ def test_generation_uses_history_only_as_context():
             },
         }
     ]
-
     service.generate_answer(
         question="What about contractors?",
         documents=documents,
         conversation_history=history,
     )
-
+    assert len(provider.prompts) == 1  # Fixed: changed from == []
     prompt = provider.prompts[0]
-
     assert "What about contractors?" in prompt
     assert "What is the annual leave policy?" in prompt
     assert "Contractors receive 15 days" in prompt

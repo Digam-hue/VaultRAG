@@ -8,6 +8,8 @@ from types import SimpleNamespace
 
 import pytest
 
+
+
 class FakeIngestionService:
     def __init__(self):
         self.received_access_level = None
@@ -277,3 +279,5 @@ def test_delete_document_rejects_symlink(tmp_path):
     assert outside_file.exists()
     assert link_path.is_symlink()
     assert vector_store.deleted_ids == []
+    
+    
