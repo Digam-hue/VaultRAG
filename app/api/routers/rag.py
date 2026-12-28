@@ -30,17 +30,36 @@ from app.db.database import get_db
 from app.services.conversation_service import ConversationService
 from sqlalchemy.orm import Session
 
+from app.security.input_guardrails import validate_question
+
 router = APIRouter(
     prefix="/rag",
     tags=["RAG"],
 )
-
-
 class RAGRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    question: str = Field(min_length=1)
-    top_k: int = Field(default=5, ge=1, le=20)
-    conversation_id: int | None = Field(default=None, gt=0)
+
+    question: str = Field(
+        min_length=1,
+        max_length=4000,
+    )
+
+    top_k: int = Field(
+        default=5,
+        ge=1,
+        le=20,
+    )
+
+    conversation_id: int | None = Field(
+        default=None,
+        gt=0,
+    )
+
+    @field_validator("question")
+    @classmethod
+    def validate_user_question(cls, value: str) -> str:
+        return validate_question(value)
+    
 class RetrievalCounts(BaseModel):
     vector: int
     bm25: int
