@@ -7,6 +7,7 @@ from app.services.retrieval_service import RetrievalService
 from app.services.query_rewriting_service import QueryRewritingService
 from app.observability.tracing import trace_span
 
+from app.security.input_guardrails import validate_question
 
 CITATION_PATTERN = re.compile(
     r"(?:\[|\u3010)(\d+)(?:\]|\u3011)"
@@ -96,11 +97,10 @@ class RAGService:
         question: str,
         top_k: int = 5,
         allowed_access_levels: Sequence[str] | None = None,
-        conversation_history: list[dict] | None = None,
+            conversation_history: list[dict] | None = None,
     ) -> dict:
 
-        if not question.strip():
-            raise ValueError("Question cannot be empty")
+        question = validate_question(question)
 
         original_question = question
         rewritten_question = original_question
