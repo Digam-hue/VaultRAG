@@ -111,3 +111,30 @@ Trade-offs:
 - Invalid responses are rejected rather than automatically repaired.
 - Basic validation does not establish factual correctness or faithfulness.
 - Semantic verification requires additional evaluation and security layers.
+
+
+
+## Decision — Prompt Injection Detection
+
+Decision:
+Introduce a provider-independent heuristic detector for
+high-confidence prompt injection patterns.
+
+Detection applies to user questions, conversation history,
+and retrieved document chunks.
+
+Reasons:
+- Prevent known direct injection patterns from reaching LLMs.
+- Detect malicious instructions embedded in retrieved documents.
+- Keep security checks independent of Groq.
+- Avoid broad keyword rules that block ordinary enterprise content.
+
+Enforcement:
+- Reject suspicious user input and conversation history.
+- Stop generation when retrieved evidence contains a detected attack.
+- Do not expose matched content in API errors.
+
+Trade-offs:
+- Pattern-based detection has false positives and false negatives.
+- Suspicious documents can make otherwise answerable questions fail.
+- Detection does not guarantee protection against novel or obfuscated attacks.

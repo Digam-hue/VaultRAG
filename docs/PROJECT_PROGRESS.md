@@ -288,3 +288,19 @@ and document the manual testing workflow in /docs.
 - [x] Retained citation validation in RAGService.
 - [x] Added unit and integration tests.
 - [x] Verified safe API error handling.
+
+
+## Phase 2 — Batch 3: Prompt Injection Detection
+
+- [x] Added provider-independent injection detector.
+- [x] Added instruction-override detection.
+- [x] Added prompt-extraction detection.
+- [x] Added role-override detection.
+- [x] Added secret-exfiltration detection.
+- [x] Protected query rewriting.
+- [x] Protected answer generation.
+- [x] Inspected conversation history.
+- [x] Inspected retrieved document chunks.
+- [x] Added structured untrusted-data representation.
+- [x] Added safe API error handling.
+- [x] Added unit and integration tests.

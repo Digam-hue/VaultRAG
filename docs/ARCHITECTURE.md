@@ -297,3 +297,32 @@ Citation validation is handled separately by RAGService.
 Only citation IDs corresponding to retrieved evidence are retained.
 
 Invalid generated output causes the RAG request to fail safely.
+## Prompt Injection Detection and Untrusted Data
+
+VaultRAG uses a provider-independent heuristic detector
+before sending untrusted content to LLM providers.
+
+Detection locations:
+- Current user question.
+- Recent conversation history.
+- Retrieved document chunks.
+
+High-confidence detection stops the relevant LLM operation.
+
+Retrieved document content and conversation history are
+represented as structured JSON data in the generation prompt.
+
+Untrusted content must never override trusted application
+instructions.
+
+API behavior:
+- Suspicious user input: HTTP 400.
+- Suspicious conversation history: HTTP 400.
+- Suspicious retrieved content: HTTP 502.
+
+Limitations:
+- Pattern-based detection cannot identify every attack.
+- False positives and false negatives remain possible.
+- JSON serialization and prompt instructions are not
+  security boundaries by themselves.
+- Backend ACL enforcement remains independent.
