@@ -9,9 +9,17 @@ from app.api.routers.rag import get_rag_service
 class FakeRAGService:
     def __init__(self):
         self.received_access_levels = None
+        self.received_conversation_history = None
 
-    def ask(self, question, top_k=5, allowed_access_levels=None):
+    def ask(
+        self,
+        question,
+        top_k=5,
+        allowed_access_levels=None,
+        conversation_history=None,
+    ):
         self.received_access_levels = allowed_access_levels
+        self.received_conversation_history = conversation_history
 
         return {
             "question": question,
@@ -23,13 +31,14 @@ class FakeRAGService:
                     "distance": 0.1,
                 }
             ],
-    "retrieval_counts": {
-        "vector": 1,
-        "bm25": 1,
-        "combined": 1,
-    },
-    "citations": [], 
-    "rewritten_question": "...",
+            "retrieval_counts": {
+                "vector": 1,
+                "bm25": 1,
+                "combined": 1,
+            },
+            "citations": [],
+            "rewritten_question": "...",
+            "conversation_id": None,
         }
 
 
@@ -91,6 +100,7 @@ def test_rag_uses_role_permissions(role, expected_access):
     assert fake_service.received_access_levels == expected_access
     assert response.json()["retrieval_counts"]["combined"] == 1
 
+
 def test_rag_rejects_client_supplied_permissions():
     authenticate_as("public")
 
@@ -125,14 +135,20 @@ def test_rag_rejects_blank_question():
         json={"question": "   "},
     )
 
-    assert response.status_code in (400,422)
+    assert response.status_code in (400, 422)
 
 
 def test_rag_maps_value_error_to_400():
     authenticate_as("public")
 
     class InvalidQuestionService:
-        def ask(self, question, top_k=5, allowed_access_levels=None):
+        def ask(
+            self,
+            question,
+            top_k=5,
+            allowed_access_levels=None,
+            conversation_history=None,
+        ):
             raise ValueError("Question cannot be empty")
 
     app.dependency_overrides[get_rag_service] = (
@@ -152,7 +168,13 @@ def test_rag_hides_unexpected_error_details():
     authenticate_as("public")
 
     class BrokenRAGService:
-        def ask(self, question, top_k=5, allowed_access_levels=None):
+        def ask(
+            self,
+            question,
+            top_k=5,
+            allowed_access_levels=None,
+            conversation_history=None,
+        ):
             raise RuntimeError("Internal database credentials leaked")
 
     app.dependency_overrides[get_rag_service] = (
@@ -169,14 +191,19 @@ def test_rag_hides_unexpected_error_details():
         "RAG generation failed. Check server logs."
     )
     assert "credentials" not in response.json()["detail"]
-    
-    
-    
+
+
 def test_rag_returns_safe_error_for_invalid_generated_output():
     authenticate_as("public")
 
     class InvalidOutputService:
-        def ask(self, question, top_k=5, allowed_access_levels=None):
+        def ask(
+            self,
+            question,
+            top_k=5,
+            allowed_access_levels=None,
+            conversation_history=None,
+        ):
             from app.security.output_guardrails import (
                 OutputGuardrailError,
             )
@@ -195,9 +222,74 @@ def test_rag_returns_safe_error_for_invalid_generated_output():
     )
 
     assert response.status_code == 502
-
     assert response.json()["detail"] == (
         "RAG generation failed. Check server logs."
     )
-
     assert "Internal generated-output" not in response.json()["detail"]
+
+
+def test_rag_api_returns_safe_error_for_prompt_injection():
+    from app.security.prompt_injection import (
+        PromptInjectionDetectedError,
+    )
+
+    authenticate_as("public")
+
+    class InjectionDetectedService:
+        def ask(
+            self,
+            question,
+            top_k=5,
+            allowed_access_levels=None,
+            conversation_history=None,
+        ):
+            raise PromptInjectionDetectedError("user_input")
+
+    app.dependency_overrides[get_rag_service] = (
+        lambda: InjectionDetectedService()
+    )
+
+    response = client.post(
+        "/rag/ask",
+        json={"question": "What is the leave policy?"},
+    )
+
+    assert response.status_code == 400
+    assert response.json()["detail"] == (
+        "Request was rejected by security checks."
+    )
+
+
+def test_rag_api_hides_retrieved_document_security_details():
+    from app.security.prompt_injection import (
+        PromptInjectionDetectedError,
+    )
+
+    authenticate_as("public")
+
+    class MaliciousDocumentService:
+        def ask(
+            self,
+            question,
+            top_k=5,
+            allowed_access_levels=None,
+            conversation_history=None,
+        ):
+            raise PromptInjectionDetectedError(
+                "retrieved_document"
+            )
+
+    app.dependency_overrides[get_rag_service] = (
+        lambda: MaliciousDocumentService()
+    )
+
+    response = client.post(
+        "/rag/ask",
+        json={"question": "What is the leave policy?"},
+    )
+
+    assert response.status_code == 502
+    assert response.json()["detail"] == (
+        "Retrieved content failed security checks."
+    )
+    assert "HR/leave_policy.txt" not in response.text
