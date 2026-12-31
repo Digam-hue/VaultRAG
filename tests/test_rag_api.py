@@ -39,6 +39,17 @@ class FakeRAGService:
             "citations": [],
             "rewritten_question": "...",
             "conversation_id": None,
+            "verification": {
+            "question_relevance": "relevant",
+            "overall_verdict": "supported",
+            "claims": [
+                {
+                    "claim": "Employees receive 30 days of annual leave.",
+                    "verdict": "supported",
+                    "evidence_ids": [1],
+                }
+            ],
+        },
         }
 
 
@@ -293,3 +304,77 @@ def test_rag_api_hides_retrieved_document_security_details():
         "Retrieved content failed security checks."
     )
     assert "HR/leave_policy.txt" not in response.text
+
+
+
+def test_rag_api_returns_evidence_verification():
+    authenticate_as("public")
+
+    fake_service = FakeRAGService()
+    app.dependency_overrides[get_rag_service] = lambda: fake_service
+
+    response = client.post(
+        "/rag/ask",
+        json={"question": "What is the leave policy?"},
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert "verification" in data
+    assert data["verification"]["question_relevance"] == "relevant"
+    assert data["verification"]["overall_verdict"] == "supported"
+    assert data["verification"]["claims"][0]["evidence_ids"] == [1]
+
+
+def test_rag_api_returns_abstention_with_verification():
+    authenticate_as("public")
+
+    class AbstainingRAGService:
+        def ask(
+            self,
+            question,
+            top_k=5,
+            allowed_access_levels=None,
+            conversation_history=None,
+        ):
+            from app.services.evidence_verification_service import (
+                ABSTENTION_ANSWER,
+            )
+
+            return {
+                "question": question,
+                "rewritten_question": question,
+                "answer": ABSTENTION_ANSWER,
+                "sources": [],
+                "citations": [],
+                "retrieval_counts": {
+                    "vector": 0,
+                    "bm25": 0,
+                    "combined": 0,
+                },
+                "verification": {
+                    "question_relevance": "relevant",
+                    "overall_verdict": "insufficient_evidence",
+                    "claims": [],
+                },
+            }
+
+    app.dependency_overrides[get_rag_service] = (
+        lambda: AbstainingRAGService()
+    )
+
+    response = client.post(
+        "/rag/ask",
+        json={"question": "What is the leave policy?"},
+    )
+
+    assert response.status_code == 200
+
+    data = response.json()
+
+    assert "don't have enough verified evidence" in data["answer"]
+    assert data["verification"]["overall_verdict"] == (
+        "insufficient_evidence"
+    )

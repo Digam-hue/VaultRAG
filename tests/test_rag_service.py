@@ -7,6 +7,10 @@ from app.services.generation_service import GenerationService
 
 from app.security.prompt_injection import PromptInjectionDetectedError
 
+from app.services.evidence_verification_service import (
+    ABSTENTION_ANSWER,
+)
+
 class FakeRetrievalService:
     def __init__(self):
         self.questions = []
@@ -679,3 +683,237 @@ def test_rag_blocks_malicious_retrieved_document_before_generation():
 
     assert exc_info.value.source == "retrieved_document"  # or your exact source string
     assert llm_provider.prompts == []
+
+
+
+
+class FakeEvidenceVerificationService:
+    def __init__(self, response=None, error=None):
+        self.response = response
+        self.error = error
+        self.requests = []
+
+    def verify(self, question, answer, documents):
+        self.requests.append({
+            "question": question,
+            "answer": answer,
+            "documents": documents,
+        })
+
+        if self.error:
+            raise self.error
+
+        return self.response
+
+
+SUPPORTED_VERIFICATION = {
+    "question_relevance": "relevant",
+    "overall_verdict": "supported",
+    "claims": [
+        {
+            "claim": "Employees receive 30 days of annual leave.",
+            "verdict": "supported",
+            "evidence_ids": [1],
+        }
+    ],
+}
+
+
+def build_verified_rag_service(
+    verification_response=None,
+    verification_error=None,
+):
+    retrieval = FakeRetrievalService()
+    generation = FakeGenerationService()
+
+    verifier = FakeEvidenceVerificationService(
+        response=verification_response,
+        error=verification_error,
+    )
+
+    service = RAGService(
+        retrieval_service=retrieval,
+        generation_service=generation,
+        evidence_verification_service=verifier,
+    )
+
+    return service, retrieval, generation, verifier
+
+
+def test_rag_returns_supported_answer():
+    service, _, _, verifier = build_verified_rag_service(
+        verification_response=SUPPORTED_VERIFICATION,
+    )
+
+    result = service.ask(
+        "How many annual leave days are provided?"
+    )
+
+    assert result["answer"] == (
+        "Employees receive 30 days of annual leave."
+    )
+
+    assert result["verification"]["overall_verdict"] == "supported"
+    assert len(verifier.requests) == 1
+
+
+def test_rag_abstains_when_answer_is_irrelevant():
+    response = {
+        "question_relevance": "irrelevant",
+        "overall_verdict": "unsupported",
+        "claims": [
+            {
+                "claim": "Unrelated statement.",
+                "verdict": "unsupported",
+                "evidence_ids": [],
+            }
+        ],
+    }
+
+    service, _, _, _ = build_verified_rag_service(
+        verification_response=response,
+    )
+
+    result = service.ask("How many annual leave days are provided?")
+
+    assert result["answer"] == ABSTENTION_ANSWER
+    assert result["verification"]["question_relevance"] == "irrelevant"
+
+
+def test_rag_abstains_when_claim_is_unsupported():
+    response = {
+        "question_relevance": "relevant",
+        "overall_verdict": "unsupported",
+        "claims": [
+            {
+                "claim": "Employees receive 100 days.",
+                "verdict": "unsupported",
+                "evidence_ids": [],
+            }
+        ],
+    }
+
+    service, _, _, _ = build_verified_rag_service(
+        verification_response=response,
+    )
+
+    result = service.ask("How many annual leave days are provided?")
+
+    assert result["answer"] == ABSTENTION_ANSWER
+    assert result["verification"]["overall_verdict"] == "unsupported"
+
+
+def test_rag_preserves_explicit_conflict_disclosure():
+    response = {
+        "question_relevance": "relevant",
+        "overall_verdict": "conflicting_evidence",
+        "claims": [
+            {
+                "claim": "One source says 5 days.",
+                "verdict": "supported",
+                "evidence_ids": [1],
+            },
+            {
+                "claim": "Another source says 12 days.",
+                "verdict": "supported",
+                "evidence_ids": [2],
+            },
+        ],
+    }
+
+    service, _, _, _ = build_verified_rag_service(
+        verification_response=response,
+    )
+
+    result = service.ask("What is the carry-forward limit?")
+
+    assert result["verification"]["overall_verdict"] == (
+        "conflicting_evidence"
+    )
+
+    assert result["answer"] != ABSTENTION_ANSWER
+
+
+def test_rag_abstains_when_verifier_fails():
+    service, _, _, _ = build_verified_rag_service(
+        verification_error=RuntimeError("Verifier unavailable"),
+    )
+
+    result = service.ask("How many annual leave days are provided?")
+
+    assert result["answer"] == ABSTENTION_ANSWER
+    assert result["verification"]["overall_verdict"] == (
+        "verification_unavailable"
+    )
+
+
+def test_rag_passes_original_question_and_retrieved_evidence_to_verifier():
+    service, _, _, verifier = build_verified_rag_service(
+        verification_response=SUPPORTED_VERIFICATION,
+    )
+
+    question = "How many annual leave days are provided?"
+
+    service.ask(question)
+
+    request = verifier.requests[0]
+
+    assert request["question"] == question
+    assert request["answer"] == (
+        "Employees receive 30 days of annual leave."
+    )
+    assert len(request["documents"]) == 2
+
+
+def test_verifier_evidence_ids_match_citation_document_positions():
+    service, _, _, verifier = build_verified_rag_service(
+        verification_response=SUPPORTED_VERIFICATION,
+    )
+
+    result = service.ask("How many annual leave days are provided?")
+
+    documents = verifier.requests[0]["documents"]
+
+    assert documents[0]["metadata"]["source"] == "leave_policy.txt"
+    assert documents[1]["metadata"]["source"] == "leave_policy.txt"
+
+    # The first evidence is citation [1].
+    answer, citations = RAGService._build_citations(
+        answer="Employees receive 30 days [1].",
+        documents=documents,
+    )
+
+    assert "[1]" in answer
+    assert citations[0]["citation_number"] == 1
+    assert result["verification"]["claims"][0]["evidence_ids"] == [1]
+
+
+def test_rag_abstains_when_verifier_returns_invalid_evidence_id():
+    response = {
+        "question_relevance": "relevant",
+        "overall_verdict": "supported",
+        "claims": [
+            {
+                "claim": "Employees receive 30 days.",
+                "verdict": "supported",
+                "evidence_ids": [99],
+            }
+        ],
+    }
+
+    service, _, _, _ = build_verified_rag_service(
+        verification_response=response,
+    )
+
+    # The real EvidenceVerificationService validates IDs and raises.
+    # This test simulates that failure at the RAGService boundary.
+    service.evidence_verification_service.error = ValueError(
+        "Invalid evidence ID"
+    )
+
+    result = service.ask("How many annual leave days are provided?")
+
+    assert result["answer"] == ABSTENTION_ANSWER
+    assert result["verification"]["overall_verdict"] == (
+        "verification_unavailable"
+    )
