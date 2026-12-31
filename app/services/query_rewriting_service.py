@@ -4,7 +4,7 @@ import logging
 from app.llm.base import LLMProvider
 
 logger = logging.getLogger(__name__)
-
+from app.security.prompt_injection import PromptInjectionDetector
 
 class QueryRewritingService:
     """Rewrite standalone questions to improve document retrieval."""
@@ -16,6 +16,7 @@ class QueryRewritingService:
     ) -> None:
         self.llm_provider = llm_provider
         self.max_query_length = max_query_length
+        self.prompt_injection_detector = PromptInjectionDetector()
 
     
     def rewrite_query(
@@ -26,6 +27,19 @@ class QueryRewritingService:
         if not question.strip():
             raise ValueError("Question cannot be empty")
 
+        self.prompt_injection_detector.assert_safe(
+            question,
+            source="user_input",
+        )
+
+        for message in (conversation_history or [])[-8:]:
+            content = message.get("content", "")
+
+            if isinstance(content, str):
+                self.prompt_injection_detector.assert_safe(
+                    content,
+                    source="conversation_history",
+                )
         history_parts = []
 
         for message in (conversation_history or [])[-8:]:
