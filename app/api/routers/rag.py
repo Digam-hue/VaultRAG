@@ -34,6 +34,10 @@ from app.security.input_guardrails import validate_question
 
 from app.security.prompt_injection import PromptInjectionDetectedError
 
+from app.services.evidence_verification_service import (
+    EvidenceVerificationService,
+)
+
 router = APIRouter(
     prefix="/rag",
     tags=["RAG"],
@@ -78,6 +82,18 @@ class Citation(BaseModel):
     excerpt: str
 
 
+class VerifiedClaim(BaseModel):
+    claim: str
+    verdict: str
+    evidence_ids: list[int]
+
+
+class EvidenceVerification(BaseModel):
+    question_relevance: str
+    overall_verdict: str
+    claims: list[VerifiedClaim] = Field(default_factory=list)
+
+
 class RAGResponse(BaseModel):
     question: str
     rewritten_question: str
@@ -86,7 +102,7 @@ class RAGResponse(BaseModel):
     citations: list[Citation] = Field(default_factory=list)
     retrieval_counts: RetrievalCounts
     conversation_id: int | None = None
-
+    verification: EvidenceVerification
 
 @lru_cache(maxsize=1)
 def get_rag_service() -> RAGService:
@@ -115,6 +131,11 @@ def get_rag_service() -> RAGService:
     generation_service = GenerationService(
         llm_provider=llm_provider
     )
+    evidence_verification_service = (
+        EvidenceVerificationService(
+            llm_provider=llm_provider
+        )
+    )
 
     rewriting_enabled = (
         os.getenv("QUERY_REWRITING_ENABLED", "true").lower()
@@ -132,6 +153,8 @@ def get_rag_service() -> RAGService:
         retrieval_service=retrieval_service,
         generation_service=generation_service,
         query_rewriting_service=query_rewriting_service,
+        evidence_verification_service=evidence_verification_service,
+
     )
 
 

@@ -9,6 +9,11 @@ from app.observability.tracing import trace_span
 
 from app.security.input_guardrails import validate_question
 
+from app.services.evidence_verification_service import (
+    EvidenceVerificationService,
+    ABSTENTION_ANSWER,
+)
+
 CITATION_PATTERN = re.compile(
     r"(?:\[|\u3010)(\d+)(?:\]|\u3011)"
 )
@@ -22,11 +27,16 @@ class RAGService:
         retrieval_service: RetrievalService,
         generation_service: GenerationService,
         query_rewriting_service: QueryRewritingService | None = None,
+        evidence_verification_service: (
+            EvidenceVerificationService | None
+        ) = None,
     ) -> None:
         self.retrieval_service = retrieval_service
         self.generation_service = generation_service
         self.query_rewriting_service = query_rewriting_service
-
+        self.evidence_verification_service = (
+            evidence_verification_service
+        )
     @staticmethod
     def _build_citations(
         answer: str,
@@ -254,7 +264,41 @@ class RAGService:
                             "evidence_count": len(fused_results),
                         }
                     )
+            verification = {
+                "question_relevance": "not_checked",
+                "overall_verdict": "not_checked",
+                "claims": [],
+            }
 
+            if self.evidence_verification_service is not None:
+                try:
+                    verification = self.evidence_verification_service.verify(
+                        question=original_question,
+                        answer=answer,
+                        documents=fused_results,
+                    )
+
+                    acceptable_verdicts = {
+                        "supported",
+                        "conflicting_evidence",
+                    }
+
+                    if (
+                        verification["question_relevance"] != "relevant"
+                        or verification["overall_verdict"]
+                        not in acceptable_verdicts
+                    ):
+                        answer = ABSTENTION_ANSWER
+
+                except Exception:
+                    # Fail closed: do not return an unverified draft answer.
+                    answer = ABSTENTION_ANSWER
+
+                    verification = {
+                        "question_relevance": "not_checked",
+                        "overall_verdict": "verification_unavailable",
+                        "claims": [],
+                    }
             # ------------------------------------------
             # 4. Citation validation
             # ------------------------------------------
@@ -275,6 +319,8 @@ class RAGService:
                     "bm25": len(bm25_results),
                     "combined": len(fused_results),
                 },
+                "verification": verification,
+                
             }
 
             # No raw answer, documents or source paths.
