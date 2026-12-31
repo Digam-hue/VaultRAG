@@ -32,6 +32,8 @@ from sqlalchemy.orm import Session
 
 from app.security.input_guardrails import validate_question
 
+from app.security.prompt_injection import PromptInjectionDetectedError
+
 router = APIRouter(
     prefix="/rag",
     tags=["RAG"],
@@ -144,39 +146,26 @@ def ask_question(
     conversation_service = ConversationService(db)
     conversation_history = None
 
-    # Load history only when a conversation ID is supplied.
+    # 1. Load history if a conversation_id is provided
     if request.conversation_id is not None:
-        conversation_history = (
-            conversation_service.get_recent_history(
-                conversation_id=request.conversation_id,
-                user_id=current_user.id,
-                limit=8,
-            )
+        conversation_history = conversation_service.get_recent_history(
+            conversation_id=request.conversation_id,
+            user_id=current_user.id,
+            limit=8,
         )
-
         if conversation_history is None:
-            raise HTTPException(
-                status_code=404,
-                detail="Conversation not found",
-            )
+            raise HTTPException(status_code=404, detail="Conversation not found")
 
     try:
-        # Preserve the existing stateless request behaviour.
-        if conversation_history is None:
-            result = service.ask(
-                question=request.question,
-                top_k=request.top_k,
-                allowed_access_levels=allowed_access_levels,
-            )
-        else:
-            result = service.ask(
-                question=request.question,
-                top_k=request.top_k,
-                allowed_access_levels=allowed_access_levels,
-                conversation_history=conversation_history,
-            )
+        # 2. Single call: passes None when stateless, or list when stateful
+        result = service.ask(
+            question=request.question,
+            top_k=request.top_k,
+            allowed_access_levels=allowed_access_levels,
+            conversation_history=conversation_history,
+        )
 
-        # Save only after successful answer generation.
+        # 3. Persist exchange if part of a conversation
         if request.conversation_id is not None:
             conversation = conversation_service.save_exchange(
                 conversation_id=request.conversation_id,
@@ -184,13 +173,8 @@ def ask_question(
                 question=request.question,
                 answer=result["answer"],
             )
-
             if conversation is None:
-                raise HTTPException(
-                    status_code=404,
-                    detail="Conversation not found",
-                )
-
+                raise HTTPException(status_code=404, detail="Conversation not found")
             result["conversation_id"] = conversation.id
         else:
             result["conversation_id"] = None
@@ -199,13 +183,18 @@ def ask_question(
 
     except HTTPException:
         raise
-
-    except ValueError as exc:
+    except PromptInjectionDetectedError as exc:
+        if exc.source in {"user_input", "conversation_history"}:
+            raise HTTPException(
+                status_code=400,
+                detail="Request was rejected by security checks.",
+            ) from exc
         raise HTTPException(
-            status_code=400,
-            detail=str(exc),
+            status_code=502,
+            detail="Retrieved content failed security checks.",
         ) from exc
-
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(
             status_code=502,
