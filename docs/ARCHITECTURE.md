@@ -326,3 +326,125 @@ Limitations:
 - JSON serialization and prompt instructions are not
   security boundaries by themselves.
 - Backend ACL enforcement remains independent.
+
+
+## Evidence Grounding and Scope Verification
+
+VaultRAG uses a separate evidence verification stage after answer
+generation and before returning the final API response.
+
+### Pipeline
+
+1. The user submits a question.
+2. Query rewriting optionally creates a retrieval-oriented query.
+3. Hybrid retrieval combines dense vector search and BM25.
+4. RRF and optional reranking select the final evidence chunks.
+5. GenerationService creates a draft answer using the original
+   question and retrieved evidence.
+6. EvidenceVerificationService evaluates the draft answer against
+   the original question and retrieved evidence.
+7. Citation validation removes citation markers that do not map
+   to retrieved documents.
+8. The verified result is returned through the RAG API.
+
+### Verification responsibilities
+
+The verification stage evaluates:
+
+- Question relevance: whether the answer addresses the actual
+  user question.
+- Claim grounding: whether factual claims are supported by
+  retrieved evidence.
+- Evidence references: whether claim evidence IDs refer to
+  valid retrieved documents.
+- Evidence sufficiency: whether the available documents contain
+  enough information to answer.
+- Conflicting evidence: whether retrieved sources contain
+  inconsistent policy statements.
+
+### Verification verdicts
+
+Overall verdicts:
+
+- supported
+- partially_supported
+- unsupported
+- insufficient_evidence
+- conflicting_evidence
+
+Question relevance:
+
+- relevant
+- partially_relevant
+- irrelevant
+
+Claim verdicts:
+
+- supported
+- unsupported
+- uncertain
+
+### Evidence ID consistency
+
+Evidence IDs use the same one-based document ordering as the
+citation builder.
+
+For example:
+
+- Evidence ID 1 maps to the first retrieved document.
+- Evidence ID 2 maps to the second retrieved document.
+
+The verifier must not invent IDs or change document ordering.
+The API citation builder remains responsible for validating
+citation markers against retrieved documents.
+
+### Abstention behavior
+
+The system returns a safe abstention answer when:
+
+- The answer is irrelevant to the question.
+- The overall verdict is unsupported.
+- The overall verdict is partially supported.
+- Evidence is insufficient.
+- Verification fails or returns invalid structured output.
+
+A conflicting-evidence result may be returned when the answer
+explicitly discloses the disagreement and its claims are
+supported by the corresponding evidence.
+
+### Failure behavior
+
+Verification is fail-closed.
+
+If the verifier raises an exception, times out, or returns
+invalid JSON, the unverified draft answer is not returned.
+The system produces a safe abstention response and records
+verification_unavailable in the verification result.
+
+### Security boundaries
+
+Evidence verification does not replace:
+
+- JWT authentication.
+- Backend access-control filtering.
+- Prompt injection detection.
+- Citation validation.
+- Document ownership and permission checks.
+
+Retrieved content remains untrusted data.
+
+### Limitations
+
+The verifier uses an LLM and can make incorrect judgments.
+A supported verdict is not a mathematical guarantee of factual
+correctness.
+
+The verification stage may fail to detect subtle contradictions,
+misinterpretations, or missing evidence.
+
+It also adds an additional LLM request, increasing response
+latency and token consumption.
+
+Future evaluation should measure answer correctness,
+faithfulness, citation accuracy, conflict handling, and
+verification latency.

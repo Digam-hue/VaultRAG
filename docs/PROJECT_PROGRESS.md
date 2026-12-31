@@ -304,3 +304,55 @@ and document the manual testing workflow in /docs.
 - [x] Added structured untrusted-data representation.
 - [x] Added safe API error handling.
 - [x] Added unit and integration tests.
+
+
+
+### Batch 4 — Scope Verification and Evidence Grounding
+
+Status: In progress
+
+Implemented:
+
+- Added EvidenceVerificationService.
+- Added structured JSON verification responses.
+- Added question relevance checks.
+- Added factual claim support checks.
+- Added evidence ID validation.
+- Added insufficient-evidence handling.
+- Added conflicting-evidence verdict.
+- Added fail-closed verification behavior.
+- Integrated verification between generation and citation validation.
+- Exposed verification metadata through the RAG API.
+
+Tests:
+
+- Supported answer verification.
+- Irrelevant answer rejection.
+- Unsupported claim rejection.
+- Insufficient evidence.
+- Conflicting evidence.
+- Invalid evidence IDs.
+- Malformed verifier JSON.
+- Verifier provider failures.
+- RAG abstention behavior.
+- Citation and evidence ID alignment.
+- API verification response.
+
+Limitations:
+
+- LLM-based verification is not guaranteed to be correct.
+- Verification adds another LLM request.
+- Conflict detection depends on retrieved evidence coverage.
+- No formal entailment guarantee is provided.
+
+Completion criteria:
+
+- [ ] All verifier unit tests pass.
+- [ ] RAG integration tests pass.
+- [ ] API tests pass.
+- [ ] Full test suite passes.
+- [ ] Swagger supported-answer test passes.
+- [ ] Swagger insufficient-evidence test passes.
+- [ ] Conflicting-policy test passes.
+- [ ] Documentation reviewed.
+- [ ] Changes committed and pushed.

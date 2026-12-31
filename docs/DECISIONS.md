@@ -138,3 +138,88 @@ Trade-offs:
 - Pattern-based detection has false positives and false negatives.
 - Suspicious documents can make otherwise answerable questions fail.
 - Detection does not guarantee protection against novel or obfuscated attacks.
+
+
+
+## Decision: Add a Separate Evidence Verification Stage
+
+### Context
+
+Citation validation confirms that citation IDs map to retrieved
+documents. However, a valid citation does not prove that the
+associated document supports the factual claim.
+
+Generation instructions alone also cannot guarantee that an
+answer is relevant, grounded, or appropriately abstains when
+evidence is insufficient.
+
+### Decision
+
+Introduce EvidenceVerificationService between answer generation
+and the final API response.
+
+The service receives:
+
+- Original user question.
+- Generated draft answer.
+- Retrieved evidence chunks.
+
+It asks the configured LLM provider to evaluate question
+relevance, factual claim support, evidence sufficiency, and
+conflicting evidence.
+
+The verifier returns structured JSON containing an overall
+verdict and individual claim verdicts.
+
+### Design choices
+
+- Reuse the existing LLMProvider abstraction.
+- Reuse the configured provider rather than introducing another
+  provider dependency.
+- Keep verification separate from GenerationService.
+- Preserve evidence numbering used by citation validation.
+- Validate all evidence IDs returned by the verifier.
+- Reject malformed verification responses.
+- Fail closed when verification is unavailable.
+- Permit explicitly disclosed conflicting evidence.
+
+### Trade-offs
+
+Benefits:
+
+- Adds an independent grounding check.
+- Reduces the chance of returning unsupported claims.
+- Provides structured verification metadata to API clients.
+- Makes abstention decisions explicit.
+
+Costs:
+
+- Adds an additional LLM request.
+- Increases latency and token consumption.
+- The verifier can make incorrect judgments.
+- LLM-based verification is not a formal proof of correctness.
+
+### Alternatives considered
+
+1. Prompt-only grounding:
+   Rejected because generation instructions alone cannot
+   independently verify the resulting answer.
+
+2. Citation-presence validation:
+   Rejected as insufficient because a citation can exist
+   without supporting the associated claim.
+
+3. Separate local NLI model:
+   Deferred because it adds model installation and resource
+   costs, especially on the current development machine.
+
+### Consequences
+
+Answer quality must be evaluated using independent test cases
+and representative evidence.
+
+The verifier's supported verdict must not be treated as
+guaranteed truth.
+
+Future work should measure false acceptance, false rejection,
+citation accuracy, conflict detection, latency, and cost.
