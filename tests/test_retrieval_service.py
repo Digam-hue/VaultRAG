@@ -105,7 +105,10 @@ def test_keyword_search_uses_authorized_documents():
     vector_store.get_documents = lambda allowed_access_levels=None: [
         {
             "page_content": "Employees receive 20 days of annual leave.",
-            "metadata": {"source": "HR/leave_policy.txt"},
+            "metadata": {
+                "source": "HR/leave_policy.txt",
+                "access_level": "hr",
+            },
         }
     ]
 
