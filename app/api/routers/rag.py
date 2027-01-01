@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 
 # from app.embeddings.huggingface_provider import HuggingFaceEmbeddingProvider
 from app.embeddings.voyage_provider import VoyageEmbeddingProvider
-from app.llm.groq_provider import GroqLLMProvider
+from app.llm.litellm_provider import LiteLLMProvider
 from app.services.embedding_service import EmbeddingService
 from app.services.generation_service import GenerationService
 from app.services.rag_service import RAGService
@@ -126,7 +126,7 @@ def get_rag_service() -> RAGService:
     )
 
     # Reuse the same provider for rewriting and answer generation.
-    llm_provider = GroqLLMProvider()
+    llm_provider = LiteLLMProvider()
 
     generation_service = GenerationService(
         llm_provider=llm_provider
