@@ -223,3 +223,74 @@ guaranteed truth.
 
 Future work should measure false acceptance, false rejection,
 citation accuracy, conflict detection, latency, and cost.
+
+
+## Decision — Defense-in-Depth ACL Enforcement
+
+### Context
+
+VaultRAG already applies access-level filtering in Chroma
+and passes permissions to BM25 retrieval.
+
+However, relying exclusively on individual retrieval
+components creates a security dependency.
+
+A faulty adapter, future database migration or incorrect
+retrieval implementation could return unauthorized documents.
+
+### Decision
+
+Introduce a centralized document authorization helper
+and independently validate retrieval results inside
+RetrievalService.
+
+### Enforcement
+
+- Vector retrieval results are validated.
+- BM25 input documents are validated.
+- BM25 output is validated.
+- RRF candidates are validated before reranking.
+- Reranker output is validated before returning evidence.
+
+Missing or malformed access metadata is rejected.
+
+An empty permission list returns no documents.
+
+None represents unrestricted admin access and must only
+originate from trusted backend authorization.
+
+### Alternatives considered
+
+1. Rely exclusively on Chroma filters:
+   Rejected because another retrieval implementation might
+   ignore or incorrectly apply those filters.
+
+2. Filter only after RRF:
+   Rejected because unauthorized content would already have
+   entered the fusion stage.
+
+3. Filter only before generation:
+   Rejected because unauthorized documents could already
+   have reached the reranker.
+
+### Trade-offs
+
+Benefits:
+- Adds defense in depth.
+- Protects against faulty retrieval adapters.
+- Prevents unauthorized evidence from reaching downstream
+  ranking and generation components.
+- Centralizes document permission validation.
+
+Costs:
+- Adds metadata validation at several pipeline stages.
+- Requires valid access metadata on indexed documents.
+- Adds additional security tests and maintenance.
+
+### Security limitation
+
+This design assumes that the authenticated backend supplies
+the correct permission list.
+
+It does not make an untrusted internal caller safe if that
+caller can directly pass unrestricted permissions.
