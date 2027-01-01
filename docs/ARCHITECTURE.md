@@ -448,3 +448,83 @@ latency and token consumption.
 Future evaluation should measure answer correctness,
 faithfulness, citation accuracy, conflict handling, and
 verification latency.
+
+
+## Secure Retrieval and Defense-in-Depth ACL Enforcement
+
+### Objective
+
+Ensure that documents are authorized before they can enter the
+RAG generation pipeline.
+
+ACL enforcement must not depend exclusively on the vector
+database or BM25 implementation.
+
+### Permission model
+
+VaultRAG derives document permissions from the authenticated
+user's backend role.
+
+| Role | Allowed access |
+|---|---|
+| public | public |
+| hr | public, hr |
+| admin | unrestricted |
+
+An empty permission list means no access.
+
+A None permission value represents unrestricted admin access
+and must only be supplied by trusted backend authorization logic.
+
+### Retrieval enforcement
+
+Both dense vector retrieval and BM25 retrieval receive
+allowed access levels.
+
+After retrieval, RetrievalService independently validates
+the access_level metadata of every returned document.
+
+Missing or malformed access metadata is rejected.
+
+Unauthorized documents are removed before:
+
+- RRF fusion
+- Reranking
+- Answer generation
+- Evidence verification
+
+The service also validates reranker output before returning
+the final evidence.
+
+### Defense-in-depth layers
+
+1. JWT authentication identifies the user.
+2. Backend role authorization derives permitted access levels.
+3. Chroma applies access filters during vector retrieval.
+4. BM25 receives only authorized documents.
+5. RetrievalService independently validates retrieved metadata.
+6. RRF and reranking operate only on authorized evidence.
+
+### Security behavior
+
+- Public users cannot retrieve HR documents.
+- HR users can retrieve public and HR documents.
+- Admin users have unrestricted access to documents with
+  valid access metadata.
+- Missing access metadata is rejected for every role.
+- Empty permissions produce empty retrieval results.
+- Client-provided permission lists are not trusted.
+
+### Limitations
+
+The service-level ACL check protects against retrieval
+components that accidentally return unauthorized documents.
+
+It does not replace authentication or authorization.
+
+The trusted backend must continue to control the permission
+argument. Internal code must never grant unrestricted access
+to an unauthenticated caller.
+
+Document metadata must be maintained correctly during
+ingestion, re-indexing and permission updates.
