@@ -294,3 +294,58 @@ the correct permission list.
 
 It does not make an untrusted internal caller safe if that
 caller can directly pass unrestricted permissions.
+
+
+## LLM Gateway — LiteLLM
+
+VaultRAG uses LiteLLM as a centralized LLM communication layer.
+
+### Architecture
+
+RAGService
+  -> GenerationService
+  -> QueryRewritingService
+  -> EvidenceVerificationService
+  -> LLMProvider interface
+  -> LiteLLMProvider
+  -> LiteLLM completion()
+  -> Groq API
+
+### Responsibilities
+
+- Maintain one provider-independent LLM interface.
+- Centralize model configuration and API credentials.
+- Configure request timeouts.
+- Normalize provider failures into LLMProviderError.
+- Validate provider response structure and content.
+- Keep credentials outside prompts and API responses.
+
+### Shared provider instance
+
+The FastAPI RAG service factory creates one LiteLLMProvider
+instance and injects it into generation, query rewriting,
+and evidence verification.
+
+### Current configuration
+
+- Provider: Groq through LiteLLM
+- Model: groq/openai/gpt-oss-120b
+- Temperature: 0
+- Default timeout: 45 seconds
+- API key: GROQ_API_KEY
+
+### Scope
+
+This implementation uses the LiteLLM Python SDK.
+It does not deploy the separate LiteLLM Proxy server.
+
+Model routing, provider fallback, and automatic retry
+policies are intentionally deferred to later modules.
+
+### Limitations
+
+- The current runtime uses Groq only.
+- A gateway does not guarantee provider availability.
+- Provider failures still need application-level handling.
+- Synchronous completion calls occupy a worker while waiting.
+- LiteLLM does not guarantee answer correctness or security.
