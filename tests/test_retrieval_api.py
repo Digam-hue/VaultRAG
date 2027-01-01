@@ -272,3 +272,15 @@ def test_hybrid_search_rejects_client_permissions():
     )
 
     assert response.status_code == 422
+def test_retrieval_api_does_not_accept_client_permissions():
+    authenticate_as("public")
+    response = client.post(
+        "/retrieval/search",
+        json={
+            "question": "What is the leave policy?",
+            "top_k": 5,
+            "allowed_access_levels": ["public", "hr"],
+        },
+    )
+
+    assert response.status_code == 422
