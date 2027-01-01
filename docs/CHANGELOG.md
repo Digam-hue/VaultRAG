@@ -163,3 +163,23 @@ Limitations:
 - Added tests ensuring unauthorized evidence never reaches
   the reranker.
 - Preserved backend-derived permission handling.
+
+
+## Phase 2 — Batch 6: LLM Gateway
+
+- Added LiteLLM dependency.
+- Added LiteLLMProvider implementation.
+- Preserved the existing LLMProvider contract.
+- Centralized model and timeout configuration.
+- Added normalized LLMProviderError handling.
+- Integrated LiteLLM into the FastAPI RAG service factory.
+- Shared one provider instance across generation,
+  query rewriting, and evidence verification.
+- Added mocked provider unit tests.
+- Retained the existing Groq provider temporarily
+  for backward compatibility and existing tests.
+
+Not included:
+- Model routing.
+- Provider fallback.
+- Semantic caching.

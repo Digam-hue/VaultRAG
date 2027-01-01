@@ -400,3 +400,37 @@ Verification:
 
 Next:
 Phase 2 — Batch 6: LLM Gateway using LiteLLM.
+
+
+
+## Phase 2 — Batch 6: LLM Gateway using LiteLLM
+
+Implementation:
+- [ ] Installed LiteLLM.
+- [ ] Added LiteLLMProvider.
+- [ ] Preserved LLMProvider interface.
+- [ ] Added model configuration.
+- [ ] Added timeout configuration.
+- [ ] Added normalized provider errors.
+- [ ] Integrated LiteLLM into get_rag_service().
+- [ ] Shared provider instance across LLM services.
+- [ ] Added mocked provider tests.
+- [ ] Updated architecture documentation.
+- [ ] Updated architecture decisions.
+- [ ] Updated changelog.
+
+Verification:
+- [ ] Gateway unit tests pass.
+- [ ] Existing provider contract tests pass.
+- [ ] Generation tests pass.
+- [ ] Query rewriting tests pass.
+- [ ] Evidence verification tests pass.
+- [ ] RAG service tests pass.
+- [ ] RAG API tests pass.
+- [ ] Full test suite passes.
+- [ ] Swagger RAG request succeeds.
+- [ ] Conversation follow-up succeeds.
+- [ ] Changes committed and pushed.
+
+Next:
+Phase 2 — Batch 7: Model Routing and Fallback.
