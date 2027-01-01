@@ -356,3 +356,47 @@ Completion criteria:
 - [ ] Conflicting-policy test passes.
 - [ ] Documentation reviewed.
 - [ ] Changes committed and pushed.
+
+
+
+## Phase 2 — Batch 5: Secure Retrieval and ACL Enforcement
+
+Status: Complete after all tests and manual checks pass.
+
+Implementation:
+
+- [x] Added centralized document authorization validation.
+- [x] Preserved existing role permission mappings.
+- [x] Added defensive vector retrieval filtering.
+- [x] Added defensive BM25 input filtering.
+- [x] Added BM25 output validation.
+- [x] Added ACL validation before RRF.
+- [x] Added ACL validation before reranking.
+- [x] Added ACL validation after reranking.
+- [x] Added empty permission handling.
+- [x] Added missing metadata rejection.
+- [x] Preserved unrestricted admin retrieval.
+- [x] Added faulty-vector-store security tests.
+- [x] Added faulty-BM25 security tests.
+- [x] Added reranker isolation tests.
+- [x] Added API permission-input validation test.
+- [x] Updated architecture documentation.
+- [x] Updated architecture decisions.
+- [x] Updated changelog.
+
+Verification:
+
+- [ ] Permission tests pass.
+- [ ] Retrieval ACL tests pass.
+- [ ] Existing retrieval tests pass.
+- [ ] Chroma tests pass.
+- [ ] Retrieval API tests pass.
+- [ ] RAG service tests pass.
+- [ ] Full test suite passes.
+- [ ] Manual public-user test passes.
+- [ ] Manual HR-user test passes.
+- [ ] Manual admin-user test passes.
+- [ ] Changes committed and pushed.
+
+Next:
+Phase 2 — Batch 6: LLM Gateway using LiteLLM.
