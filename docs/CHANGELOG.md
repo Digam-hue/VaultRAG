@@ -149,3 +149,17 @@ Day 10:
 Limitations:
 - FastAPI routers do not expose access-level controls yet.
 - Authentication and role-based authorization remain future work.
+
+
+## Phase 2 — Batch 5: Secure Retrieval and ACL Enforcement
+
+- Added centralized document access metadata validation.
+- Added defensive ACL filtering to vector retrieval.
+- Added defensive ACL filtering to BM25 retrieval.
+- Added validation before and after RRF/reranking.
+- Added empty-permission handling.
+- Added missing and malformed access metadata rejection.
+- Added security tests using intentionally faulty retrieval adapters.
+- Added tests ensuring unauthorized evidence never reaches
+  the reranker.
+- Preserved backend-derived permission handling.
